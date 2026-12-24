@@ -1,0 +1,14 @@
+{
+  "api": 1,
+  "id": "hyprimate",
+  "name": "Hyprimate",
+  "description": "GPU window physics and 3D workspace transitions for Hyprland",
+  "version": "1.0.0",
+  "author": "TanishkMalik01",
+  "icon": "fluid",
+  "service": "Service.qml",
+  "config": "HyprimateConfig.qml",
+  "settings": "WindowsHyprimateConfig.qml",
+  "translations": "translations",
+  "cleanup": ["bash", "scripts/hyprimate/build-hyprimate-plugin.sh", "--unload"]
+}
