@@ -60,6 +60,17 @@ JsonAdapter {
     property real smokeTurbulence: 0.65
     property real smokeTrail: 0.65
     property real smokeDensity: 1.0
+    property string smokeDirection: "bottom"
+    property string smokeOpenDirection: "inside"
+
+    // Shred
+    property int shredOpenDuration: 750
+    property int shredCloseDuration: 900
+    property int shredStrips: 24
+    property real shredSpread: 0.6
+    property real shredCurl: 0.65
+    property real shredShading: 0.7
+    property real shredGravity: 1.0
 
     // Burn
     property int burnOpenDuration: 750

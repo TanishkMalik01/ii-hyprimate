@@ -49,6 +49,15 @@ function evaluateLua(hyprimate, pluginMode = 'registered') {
             print('burn_open_ms=' .. tostring(captured.window.open.options.burn.duration))
             print('burn_close_ms=' .. tostring(captured.window.close.options.burn.duration))
             print('burn_variation=' .. tostring(captured.window.options.burn.variation))
+            print('smoke_open_dir=' .. tostring(captured.window.open.options.smoke.direction))
+            print('smoke_close_dir=' .. tostring(captured.window.close.options.smoke.direction))
+            print('shred_open_ms=' .. tostring(captured.window.open.options.shred.duration))
+            print('shred_close_ms=' .. tostring(captured.window.close.options.shred.duration))
+            print('shred_strips=' .. tostring(captured.window.options.shred.strips))
+            print('shred_spread=' .. tostring(captured.window.options.shred.spread))
+            print('shred_curl=' .. tostring(captured.window.options.shred.curl))
+            print('shred_shading=' .. tostring(captured.window.options.shred.shading))
+            print('shred_gravity=' .. tostring(captured.window.options.shred.gravity))
             print('swarm_sprite=' .. tostring(captured.window.options.swarm.sprite))
             print('swarm_count=' .. tostring(captured.window.options.swarm.count))
             print('ws_enabled=' .. tostring(captured.workspace.enabled))
@@ -86,6 +95,15 @@ test('default configuration is opt-in disabled with snappy swarm defaults', () =
     assert.equal(out.burn_open_ms, 750);
     assert.equal(out.burn_close_ms, 1050);
     assert.equal(out.burn_variation, 0.85);
+    assert.equal(out.smoke_open_dir, 'inside');
+    assert.equal(out.smoke_close_dir, 'bottom');
+    assert.equal(out.shred_open_ms, 750);
+    assert.equal(out.shred_close_ms, 900);
+    assert.equal(out.shred_strips, 24);
+    assert.equal(out.shred_spread, 0.6);
+    assert.equal(out.shred_curl, 0.65);
+    assert.equal(out.shred_shading, 0.7);
+    assert.equal(out.shred_gravity, 1);
     assert.equal(out.swarm_sprite, 'spider');
     assert.equal(out.swarm_count, 250);
     assert.equal(out.ws_enabled, false);
@@ -143,12 +161,21 @@ test('invalid inputs are clamped and sanitized against Lua injection', () => {
         showExperimental: true,
         windowStyle: 'bad"); os.exit(1)',
         swarmSprite: 'cat"); os.exit(1)',
+        smokeDirection: 'sideways"); os.exit(1)',
+        smokeOpenDirection: 'diagonal',
         swarmOpenDuration: 10,
         clothOpenDuration: 10,
         clothCloseDuration: 99999,
         burnOpenDuration: 10,
         burnCloseDuration: 99999,
         burnVariation: 2,
+        shredOpenDuration: 10,
+        shredCloseDuration: 99999,
+        shredStrips: 200,
+        shredSpread: 2,
+        shredCurl: -1,
+        shredShading: 3,
+        shredGravity: 9,
         swarmCount: 9999,
         cubeTilt: -99,
         planetLayout: 'focused',
@@ -156,19 +183,28 @@ test('invalid inputs are clamped and sanitized against Lua injection', () => {
     }, true);
     assert.equal(out.win_style, 'swarm');
     assert.equal(out.swarm_sprite, 'spider');
+    assert.equal(out.smoke_close_dir, 'bottom');
+    assert.equal(out.smoke_open_dir, 'inside');
     assert.equal(out.swarm_open_ms, 150);
     assert.equal(out.cloth_open_ms, 150);
     assert.equal(out.cloth_close_ms, 3000);
     assert.equal(out.burn_open_ms, 150);
     assert.equal(out.burn_close_ms, 3000);
     assert.equal(out.burn_variation, 1);
+    assert.equal(out.shred_open_ms, 150);
+    assert.equal(out.shred_close_ms, 3000);
+    assert.equal(out.shred_strips, 64);
+    assert.equal(out.shred_spread, 1);
+    assert.equal(out.shred_curl, 0);
+    assert.equal(out.shred_shading, 1);
+    assert.equal(out.shred_gravity, 2.5);
     assert.equal(out.swarm_count, 400);
     assert.equal(out.cube_tilt, -20);
     assert.equal(out.planet_window, 'surface');
 });
 
 test('all window and workspace styles emit valid Lua when experimental styles are enabled', () => {
-    for (const windowStyle of ['liquid', 'paper', 'cloth', 'swarm', 'bubble', 'smoke', 'burn', 'construction']) {
+    for (const windowStyle of ['liquid', 'paper', 'cloth', 'swarm', 'bubble', 'smoke', 'burn', 'construction', 'shred']) {
         for (const workspaceStyle of ['rotation', 'planet_hop', 'cube', 'lava']) {
             const out = evaluateLua({ enable: true, showExperimental: true, windowStyle, workspaceStyle }, true);
             assert.equal(out.win_style, windowStyle);

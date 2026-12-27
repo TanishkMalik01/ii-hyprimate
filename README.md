@@ -1,6 +1,6 @@
 # ii-hyprimate
 
-`ii-p3drovfx` extension that adds GPU/WASM window physics (Liquid, Cloth, Paper, Swarm, Bubble, Smoke, Construction, and experimental Burn) and 3D workspace transitions (Rotation, Cube, and experimental Planet Hop / Lava) via the [Hyprimate](https://github.com/JustinBacher/hyprimate) Hyprland plugin.
+`ii-p3drovfx` extension that adds GPU/WASM window physics (Liquid, Cloth, Paper, Shred, Swarm, Bubble, Smoke, Construction, and experimental Burn) and 3D workspace transitions (Rotation, Cube, and experimental Planet Hop / Lava) via the [Hyprimate](https://github.com/JustinBacher/hyprimate) Hyprland plugin.
 
 ## Supported Versions
 
@@ -47,10 +47,12 @@
 - `0002-natural-asymmetric-burn.patch` — faster, asymmetric, randomized spread for **Burn** ([JustinBacher/hyprimate#15](https://github.com/JustinBacher/hyprimate/pull/15)).
 - `0003-accept-host-lua-5.4.patch` — accept Lua `5.4` in upstream's CMake probe for distros that link Hyprland with Lua 5.4 (contributed by P3DROVFX).
 - `0004-ignore-gl-errors-queued-by-others.patch` — clear GL errors queued by the compositor or other plugins on entry via `gl_enter` (contributed by P3DROVFX).
+- `0005-smoke-cursor-drop-and-direction.patch` — starts closing **Smoke** on the cursor's side and honours explicit smoke open/close direction (`bottom`/Down, `top`/Up, `left`, `right`, `inside`) for both head routing and fluid buoyancy/drift.
+- `0006-add-shred-window-effect.patch` — adds the **Shred** (`bundled:wasm-shred`) window style that slices closing windows into curling vertical paper strips and reassembles them into a single sheet on open.
 
 ## Styles
 
-- **Window animations (7 stable, 1 experimental):** Liquid, Cloth, Paper, Swarm (`Spider`, `Cat`, `Bird`), Bubble, Smoke, Construction, and Burn *(Experimental / WIP)*.
+- **Window animations (8 stable, 1 experimental):** Liquid, Cloth, Paper, Shred, Swarm (`Spider`, `Cat`, `Bird`), Bubble, Smoke, Construction, and Burn *(Experimental / WIP)*.
 - **Workspace transitions (2 stable, 2 experimental):** Rotation, Cube, and Planet Hop / Lava *(Experimental / WIP)*.
 
 Work-in-progress styles stay hidden until **Show experimental styles** is toggled on.

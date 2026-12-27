@@ -1,11 +1,12 @@
 .pragma library
 
-var STABLE_WINDOW_STYLES = ["liquid", "paper", "cloth", "swarm", "bubble", "smoke", "construction"];
-var WINDOW_STYLES = ["liquid", "paper", "cloth", "swarm", "bubble", "smoke", "burn", "construction"];
+var STABLE_WINDOW_STYLES = ["liquid", "paper", "cloth", "swarm", "bubble", "smoke", "construction", "shred"];
+var WINDOW_STYLES = ["liquid", "paper", "cloth", "swarm", "bubble", "smoke", "burn", "construction", "shred"];
 var SWARM_SPRITES = ["spider", "cat", "bird"];
 var PAPER_MOVE_STYLES = ["flutter", "glide"];
 var PAPER_QUALITIES = ["adaptive", "low", "medium", "high"];
 var BUBBLE_SHAPES = ["pillow", "ellipse", "circle"];
+var SMOKE_DIRECTIONS = ["inside", "top", "bottom", "left", "right"];
 var BURN_CLOSING_STYLES = ["curl", "consume"];
 var BURN_DEBRIS_DIRECTIONS = ["natural", "fall", "rise", "wind"];
 var CONSTRUCTION_VARIANTS = ["crew_carry", "crane", "piece_by_piece", "native"];
@@ -125,6 +126,17 @@ function buildConfigTable(hyprimate) {
     const smokeTurbulence = numberInRange(h.smokeTurbulence, 0.65, 0, 1, false);
     const smokeTrail = numberInRange(h.smokeTrail, 0.65, 0, 1, false);
     const smokeDensity = numberInRange(h.smokeDensity, 1, 0.25, 2, false);
+    const smokeDirection = enumValue(h.smokeDirection, SMOKE_DIRECTIONS, "bottom");
+    const smokeOpenDirection = enumValue(h.smokeOpenDirection, SMOKE_DIRECTIONS, "inside");
+
+    // Shred
+    const shredOpenDuration = numberInRange(h.shredOpenDuration, 750, 150, 3000, true);
+    const shredCloseDuration = numberInRange(h.shredCloseDuration, 900, 150, 3000, true);
+    const shredStrips = numberInRange(h.shredStrips, 24, 8, 64, true);
+    const shredSpread = numberInRange(h.shredSpread, 0.6, 0, 1, false);
+    const shredCurl = numberInRange(h.shredCurl, 0.65, 0, 1, false);
+    const shredShading = numberInRange(h.shredShading, 0.7, 0, 1, false);
+    const shredGravity = numberInRange(h.shredGravity, 1, 0.2, 2.5, false);
 
     // Burn
     const burnOpenDuration = numberInRange(h.burnOpenDuration, 750, 150, 3000, true);
@@ -188,7 +200,8 @@ function buildConfigTable(hyprimate) {
                     + "cloth = { duration = " + clothOpenDuration + ", flutter = " + clothFlutter + ", shading = " + clothShading + ", shine = " + clothShine + " }, "
                     + "paper = { crumpliness = " + paperCrumpliness + ", fold_density = " + paperFoldDensity + ", shading = " + paperShading + ", simulation_quality = " + quoteLua(paperQuality) + " }, "
                     + "bubble = { count = " + bubbleCount + " }, "
-                    + "smoke = { turbulence = " + smokeTurbulence + " }, "
+                    + "smoke = { turbulence = " + smokeTurbulence + ", direction = " + quoteLua(smokeOpenDirection) + " }, "
+                    + "shred = { duration = " + shredOpenDuration + " }, "
                     + "burn = { duration = " + burnOpenDuration + " } "
                 + "} "
             + "}, "
@@ -199,7 +212,8 @@ function buildConfigTable(hyprimate) {
                     + "liquid = { strength = " + liquidStrength + ", elasticity = " + liquidElasticity + ", momentum = " + liquidMomentum + " }, "
                     + "cloth = { duration = " + clothCloseDuration + ", flutter = " + clothFlutter + ", shading = " + clothShading + ", shine = " + clothShine + " }, "
                     + "paper = { crumpliness = " + paperCrumpliness + ", fold_density = " + paperFoldDensity + ", shading = " + paperShading + ", simulation_quality = " + quoteLua(paperQuality) + " }, "
-                    + "smoke = { turbulence = " + smokeTurbulence + " }, "
+                    + "smoke = { turbulence = " + smokeTurbulence + ", direction = " + quoteLua(smokeDirection) + " }, "
+                    + "shred = { duration = " + shredCloseDuration + " }, "
                     + "burn = { duration = " + burnCloseDuration + ", closing_style = " + quoteLua(burnClosingStyle) + ", debris_direction = " + quoteLua(burnDebrisDirection) + " } "
                 + "} "
             + "}, "
@@ -232,6 +246,7 @@ function buildConfigTable(hyprimate) {
                     + "move = { style = " + quoteLua(paperMoveStyle) + " } "
                 + "}, "
                 + "smoke = { density = " + smokeDensity + " }, "
+                + "shred = { strips = " + shredStrips + ", spread = " + shredSpread + ", curl = " + shredCurl + ", shading = " + shredShading + ", gravity = " + shredGravity + " }, "
                 + "burn = { variation = " + burnVariation + ", ember_density = " + burnEmberDensity + ", fragment_density = " + burnFragmentDensity + ", wind_strength = " + burnWindStrength + ", gravity_strength = " + burnGravityStrength + " }, "
                 + "construction = { worker_size = " + constructionWorkerSize + " } "
             + "} "

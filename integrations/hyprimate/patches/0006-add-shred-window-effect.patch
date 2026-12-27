@@ -1,0 +1,977 @@
+diff --git a/config/generated/config_parse_generated.hpp b/config/generated/config_parse_generated.hpp
+index 04e9f67..c506728 100644
+--- a/config/generated/config_parse_generated.hpp
++++ b/config/generated/config_parse_generated.hpp
+@@ -195,7 +195,7 @@ inline LavaWindowBehavior parse_lava_window_behavior(const std::string& text) no
+ }
+ 
+ inline Style parse_style(const std::string& text) noexcept {
+-    constexpr std::array<std::pair<std::string_view, Style>, 8> CHOICES{{{"liquid", Style::Liquid}, {"paper", Style::Paper}, {"cloth", Style::Cloth}, {"swarm", Style::Swarm}, {"bubble", Style::Bubble}, {"smoke", Style::Smoke}, {"burn", Style::Burn}, {"construction", Style::Construction}}};
++    constexpr std::array<std::pair<std::string_view, Style>, 9> CHOICES{{{"liquid", Style::Liquid}, {"paper", Style::Paper}, {"cloth", Style::Cloth}, {"swarm", Style::Swarm}, {"bubble", Style::Bubble}, {"smoke", Style::Smoke}, {"burn", Style::Burn}, {"construction", Style::Construction}, {"shred", Style::Shred}}};
+     return parse_choice(text, CHOICES, Style::Liquid);
+ }
+ 
+@@ -274,6 +274,7 @@ inline SConfig resolveConfig(const Values& values) {
+     config.bubble.shared.duration = detail::clamp_float(detail::read_value(values.m_globalBubbleDuration), 0.0F);
+     config.smoke.shared.duration = detail::clamp_float(detail::read_value(values.m_globalSmokeDuration), 0.0F);
+     config.smoke.shared.direction = detail::parse_smoke_direction(detail::read_value(values.m_globalSmokeDirection));
++    config.shred.shared.duration = detail::clamp_float(detail::read_value(values.m_globalShredDuration), 0.0F);
+     config.liquid.shared.side = detail::parse_liquid_side(detail::read_value(values.m_globalLiquidSide));
+     config.liquid.shared.splash = detail::read_value(values.m_globalLiquidSplash);
+     config.cloth.shared.side = detail::parse_cloth_side(detail::read_value(values.m_globalClothSide));
+@@ -422,6 +423,11 @@ inline SConfig resolveConfig(const Values& values) {
+     config.smoke.shared.color = static_cast<std::uint32_t>(detail::read_value(values.m_smokeColor));
+     config.smoke.shared.density = detail::clamp_float(detail::read_value(values.m_smokeDensity), 0.25F, 2.0F);
+     config.smoke.shared.variation = detail::clamp_float(detail::read_value(values.m_smokeVariation), 0.0F, 1.0F);
++    config.shred.shared.strips = detail::clamp_int(detail::read_value(values.m_shredStrips), 8, 64);
++    config.shred.shared.spread = detail::clamp_float(detail::read_value(values.m_shredSpread), 0.0F, 1.0F);
++    config.shred.shared.curl = detail::clamp_float(detail::read_value(values.m_shredCurl), 0.0F, 1.0F);
++    config.shred.shared.shading = detail::clamp_float(detail::read_value(values.m_shredShading), 0.0F, 1.0F);
++    config.shred.shared.gravity = detail::clamp_float(detail::read_value(values.m_shredGravity), 0.2F, 2.5F);
+     config.movement.enabled = detail::read_value(values.m_movementEnabled);
+     config.movement.workspaceMovement = detail::read_value(values.m_workspaceMovement);
+     config.construction.movement.variant = detail::parse_construction_variant(detail::read_value(values.m_movementConstructionVariant));
+@@ -499,6 +505,7 @@ inline SConfig resolveConfig(const Values& values) {
+     config.smoke.open.duration = detail::clamp_float((detail::was_set(values.m_openSmokeDurationSet) || !detail::was_set(values.m_globalSmokeDurationSet) ? detail::read_value(values.m_openSmokeDuration) : detail::read_value(values.m_globalSmokeDuration)), 0.0F);
+     config.smoke.open.turbulence = detail::clamp_float((detail::was_set(values.m_openSmokeTurbulenceSet) || !detail::was_set(values.m_globalSmokeTurbulenceSet) ? detail::read_value(values.m_openSmokeTurbulence) : detail::read_value(values.m_globalSmokeTurbulence)), 0.0F, 1.0F);
+     config.smoke.open.direction = detail::parse_smoke_direction((detail::was_set(values.m_openSmokeDirectionSet) || !detail::was_set(values.m_globalSmokeDirectionSet) ? detail::read_value(values.m_openSmokeDirection) : detail::read_value(values.m_globalSmokeDirection)));
++    config.shred.open.duration = detail::clamp_float((detail::was_set(values.m_openShredDurationSet) || !detail::was_set(values.m_globalShredDurationSet) ? detail::read_value(values.m_openShredDuration) : detail::read_value(values.m_globalShredDuration)), 0.0F);
+     config.close.enabled = detail::read_value(values.m_closeEnabled);
+     config.liquid.close.duration = (detail::was_set(values.m_closeLiquidDurationSet) || detail::was_set(values.m_globalLiquidDurationSet) ? detail::clamp_float((detail::was_set(values.m_closeLiquidDurationSet) || !detail::was_set(values.m_globalLiquidDurationSet) ? detail::read_value(values.m_closeLiquidDuration) : detail::read_value(values.m_globalLiquidDuration)), 0.0F) : -1.0);
+     config.liquid.close.strength = detail::clamp_float((detail::was_set(values.m_closeLiquidStrengthSet) || !detail::was_set(values.m_globalLiquidStrengthSet) ? detail::read_value(values.m_closeLiquidStrength) : detail::read_value(values.m_globalLiquidStrength)), 0.0F, 1.5F);
+@@ -535,6 +542,7 @@ inline SConfig resolveConfig(const Values& values) {
+     config.smoke.close.duration = detail::clamp_float((detail::was_set(values.m_closeSmokeDurationSet) || !detail::was_set(values.m_globalSmokeDurationSet) ? detail::read_value(values.m_closeSmokeDuration) : detail::read_value(values.m_globalSmokeDuration)), 0.0F);
+     config.smoke.close.turbulence = detail::clamp_float((detail::was_set(values.m_closeSmokeTurbulenceSet) || !detail::was_set(values.m_globalSmokeTurbulenceSet) ? detail::read_value(values.m_closeSmokeTurbulence) : detail::read_value(values.m_globalSmokeTurbulence)), 0.0F, 1.0F);
+     config.smoke.close.direction = detail::parse_smoke_direction((detail::was_set(values.m_closeSmokeDirectionSet) || !detail::was_set(values.m_globalSmokeDirectionSet) ? detail::read_value(values.m_closeSmokeDirection) : detail::read_value(values.m_globalSmokeDirection)));
++    config.shred.close.duration = detail::clamp_float((detail::was_set(values.m_closeShredDurationSet) || !detail::was_set(values.m_globalShredDurationSet) ? detail::read_value(values.m_closeShredDuration) : detail::read_value(values.m_globalShredDuration)), 0.0F);
+     config.swarm.movement.sprite = (detail::was_set(values.m_movementSwarmSpriteSet) ? detail::read_value(values.m_movementSwarmSprite) : detail::read_value(values.m_swarmSprite));
+     config.swarm.movement.count = detail::clamp_int((detail::was_set(values.m_movementSwarmCountSet) ? detail::read_value(values.m_movementSwarmCount) : detail::read_value(values.m_swarmCount)), 1, 400);
+     config.swarm.movement.speed = detail::clamp_float((detail::was_set(values.m_movementSwarmSpeedSet) ? detail::read_value(values.m_movementSwarmSpeed) : detail::read_value(values.m_swarmSpeed)), 100.0F, 6000.0F);
+diff --git a/config/generated/config_settings_generated.hpp b/config/generated/config_settings_generated.hpp
+index 0f068a2..eb3e989 100644
+--- a/config/generated/config_settings_generated.hpp
++++ b/config/generated/config_settings_generated.hpp
+@@ -34,8 +34,8 @@ enum class PlanetHopPlanetLayout : std::uint8_t { Focused, Monitor, All, SolarSy
+ enum class CubeVariant : std::uint8_t { Solid, InsideOut };
+ enum class LavaVariant : std::uint8_t { CoolingFlow, BasaltFlow, Pahoehoe, CrustPlates };
+ enum class LavaWindowBehavior : std::uint8_t { MeltWithWorkspace, BurnUp };
+-enum class Style : std::uint8_t { Liquid, Paper, Cloth, Swarm, Bubble, Smoke, Burn, Construction, Shader };
+-inline constexpr std::array WINDOW_STYLES{Style::Liquid, Style::Paper, Style::Cloth, Style::Swarm, Style::Bubble, Style::Smoke, Style::Burn, Style::Construction};
++enum class Style : std::uint8_t { Liquid, Paper, Cloth, Swarm, Bubble, Smoke, Burn, Construction, Shred, Shader };
++inline constexpr std::array WINDOW_STYLES{Style::Liquid, Style::Paper, Style::Cloth, Style::Swarm, Style::Bubble, Style::Smoke, Style::Burn, Style::Construction, Style::Shred};
+ enum class BurnClosingStyle : std::uint8_t { Consume, Curl };
+ enum class BurnDebrisDirection : std::uint8_t { Natural, Fall, Rise, Wind };
+ enum class PaperMoveStyle : std::uint8_t { Flutter, Glide };
+@@ -409,6 +409,28 @@ struct SSwarmSettings {
+     bool operator==(const SSwarmSettings &) const = default;
+ };
+ 
++struct SShredShared {
++    double duration{};
++    int strips{};
++    double spread{};
++    double curl{};
++    double shading{};
++    double gravity{};
++    bool operator==(const SShredShared &) const = default;
++};
++
++struct SShredTransition {
++    double duration{};
++    bool operator==(const SShredTransition &) const = default;
++};
++
++struct SShredSettings {
++    SShredShared shared{};
++    SShredTransition open{};
++    SShredTransition close{};
++    bool operator==(const SShredSettings &) const = default;
++};
++
+ struct SWorkspaceRotation {
+     double duration{};
+     std::string curve;
+@@ -598,6 +620,7 @@ struct SConfig {
+     SSmokeSettings smoke{};
+     SPaperSettings paper{};
+     SSwarmSettings swarm{};
++    SShredSettings shred{};
+     SWorkspaceSettings workspace{};
+     SWallpaperSettings wallpaper{};
+     bool enabled{};
+diff --git a/config/generated/hyprland_config_generated.cpp b/config/generated/hyprland_config_generated.cpp
+index 5a4a072..7c15d8c 100644
+--- a/config/generated/hyprland_config_generated.cpp
++++ b/config/generated/hyprland_config_generated.cpp
+@@ -111,7 +111,7 @@ constexpr std::array<std::string_view, 4> CHOICES_13{"focused", "monitor", "all"
+ constexpr std::array<std::string_view, 2> CHOICES_14{"solid", "inside_out"};
+ constexpr std::array<std::string_view, 4> CHOICES_15{"cooling_flow", "basalt_flow", "pahoehoe", "crust_plates"};
+ constexpr std::array<std::string_view, 2> CHOICES_16{"melt_with_workspace", "burn_up"};
+-constexpr std::array<std::string_view, 8> CHOICES_17{"liquid", "paper", "cloth", "swarm", "bubble", "smoke", "burn", "construction"};
++constexpr std::array<std::string_view, 9> CHOICES_17{"liquid", "paper", "cloth", "swarm", "bubble", "smoke", "burn", "construction", "shred"};
+ constexpr std::array<std::string_view, 2> CHOICES_18{"consume", "curl"};
+ constexpr std::array<std::string_view, 4> CHOICES_19{"natural", "fall", "rise", "wind"};
+ constexpr std::array<std::string_view, 2> CHOICES_20{"flutter", "glide"};
+@@ -167,6 +167,7 @@ constexpr Registration REGISTRATIONS[]{
+     {"plugin:hyprimate:window:options:bubble:duration", "Shared bubble duration setting.", Float{&SConfigValues::m_globalBubbleDuration, 1000.0F, {.min = 0.0F}}, &SConfigValues::m_globalBubbleDurationSet},
+     {"plugin:hyprimate:window:options:smoke:duration", "Shared smoke duration setting.", Float{&SConfigValues::m_globalSmokeDuration, 1400.0F, {.min = 0.0F}}, &SConfigValues::m_globalSmokeDurationSet},
+     {"plugin:hyprimate:window:options:smoke:direction", "Shared smoke direction setting.", String{&SConfigValues::m_globalSmokeDirection, "inside", {CHOICES_7, false}}, &SConfigValues::m_globalSmokeDirectionSet},
++    {"plugin:hyprimate:window:options:shred:duration", "Shared shred duration setting.", Float{&SConfigValues::m_globalShredDuration, 750.0F, {.min = 0.0F}}, &SConfigValues::m_globalShredDurationSet},
+     {"plugin:hyprimate:window:options:liquid:side", "Shared liquid side setting.", String{&SConfigValues::m_globalLiquidSide, "auto", {CHOICES_8, false}}, &SConfigValues::m_globalLiquidSideSet},
+     {"plugin:hyprimate:window:options:liquid:splash", "Shared liquid splash setting.", Bool{&SConfigValues::m_globalLiquidSplash, true}, &SConfigValues::m_globalLiquidSplashSet},
+     {"plugin:hyprimate:window:options:cloth:side", "Shared cloth side setting.", String{&SConfigValues::m_globalClothSide, "auto", {CHOICES_8, false}}, &SConfigValues::m_globalClothSideSet},
+@@ -256,7 +257,7 @@ constexpr Registration REGISTRATIONS[]{
+     {"plugin:hyprimate:wallpaper:source_namespace", "Selects the exact background layer namespace that a wallpaper shader may use as its source. An empty string allows only the unobscured stock wallpaper.", String{&SConfigValues::m_wallpaperSourceNamespace, ""}},
+     {"plugin:hyprimate:window:enabled", "Turns window movement, opening and closing effects on or off.", Bool{&SConfigValues::m_enabled, true}},
+     {"plugin:hyprimate:window:during_workspace_switch", "Shows window effects during workspace switches. When off, windows use Hyprland's normal appearance where available until the switch ends.", Bool{&SConfigValues::m_duringWorkspaceSwitch, false}},
+-    {"plugin:hyprimate:window:style", "Chooses the window animation: `liquid` flows like water, `paper` crumples, `cloth` drapes like a curtain, `swarm` scatters into little creatures, `bubble` becomes a soap bubble, `smoke` turns to smoke, `burn` burns away like a page, and `construction` has a tiny crew build the window. Liquid, Paper, Cloth, Swarm, Bubble, Smoke, Burn and Construction use their bundled packages. If a package is unavailable, denied, or faults, ordinary compositor presentation remains. Bubble has no bundled effect for resizing alone.", String{&SConfigValues::m_style, "liquid", {CHOICES_17, false}}},
++    {"plugin:hyprimate:window:style", "Chooses the window animation: `liquid` flows like water, `paper` crumples, `cloth` drapes like a curtain, `swarm` scatters into little creatures, `bubble` becomes a soap bubble, `smoke` turns to smoke, `burn` burns away like a page, `construction` has a tiny crew build the window, and `shred` slices the window into paper strips that scatter on close and gather back into a single sheet on open. Liquid, Paper, Cloth, Swarm, Bubble, Smoke, Burn, Construction and Shred use their bundled packages. If a package is unavailable, denied, or faults, ordinary compositor presentation remains. Bubble has no bundled effect for resizing alone; Shred handles opening and closing.", String{&SConfigValues::m_style, "liquid", {CHOICES_17, false}}},
+     {"plugin:hyprimate:window:open:effect", "Replaces the built-in opening style with a custom shader effect package. Give the path to its `effect.json`; an empty string uses `window.style`.", String{&SConfigValues::m_openEffect, ""}},
+     {"plugin:hyprimate:window:close:effect", "Replaces the built-in closing style with a custom shader effect package. Give the path to its `effect.json`; an empty string uses `window.style`.", String{&SConfigValues::m_closeEffect, ""}},
+     {"plugin:hyprimate:window:open:effect_parameters", "Changes the opening shader effect using JSON text that overrides parameters declared by its package.", String{&SConfigValues::m_openEffectParameters, "{}"}},
+@@ -315,6 +316,11 @@ constexpr Registration REGISTRATIONS[]{
+     {"plugin:hyprimate:window:options:smoke:color", "Tints the smoke body and wisps while retaining some window color. The color's alpha controls tint strength rather than smoke opacity; zero alpha uses the window's colors.", Color{&SConfigValues::m_smokeColor, 0x00000000}},
+     {"plugin:hyprimate:window:options:smoke:density", "Changes how thick and layered the smoke looks. Lower values make the body lighter and wispier; thin outer smoke remains translucent.", Float{&SConfigValues::m_smokeDensity, 1.0F, {.min = 0.25F, .max = 2.0F}}},
+     {"plugin:hyprimate:window:options:smoke:variation", "Changes how much the smoke's shape, movement, density and wisps vary between windows and animations. Zero makes animations alike while keeping natural motion and respecting the chosen directions.", Float{&SConfigValues::m_smokeVariation, 0.5F, {.min = 0.0F, .max = 1.0F}}},
++    {"plugin:hyprimate:window:options:shred:strips", "Number of vertical paper strips the window is sliced into when shredding on close and reassembling on open.", Int{&SConfigValues::m_shredStrips, 24, {.min = 8, .max = 64}}},
++    {"plugin:hyprimate:window:options:shred:spread", "How far the paper strips fan apart sideways while falling or gathering.", Float{&SConfigValues::m_shredSpread, 0.6F, {.min = 0.0F, .max = 1.0F}}},
++    {"plugin:hyprimate:window:options:shred:curl", "How strongly the paper strips curl, twist, and flutter like light paper.", Float{&SConfigValues::m_shredCurl, 0.65F, {.min = 0.0F, .max = 1.0F}}},
++    {"plugin:hyprimate:window:options:shred:shading", "Strength of lighting, cut-paper fiber bevels, and paper backing shading.", Float{&SConfigValues::m_shredShading, 0.7F, {.min = 0.0F, .max = 1.0F}}},
++    {"plugin:hyprimate:window:options:shred:gravity", "Multiplier for how quickly the shredded strips drop on close and gather upward on open.", Float{&SConfigValues::m_shredGravity, 1.0F, {.min = 0.2F, .max = 2.5F}}},
+     {"plugin:hyprimate:window:movement:enabled", "Turns window movement effects on or off without changing opening or closing effects.", Bool{&SConfigValues::m_movementEnabled, true}},
+     {"plugin:hyprimate:window:movement:workspace_movement", "Lets workspace slides trigger window movement effects. Turning this off does not affect ordinary movement, opening or closing.", Bool{&SConfigValues::m_workspaceMovement, true}},
+     {"plugin:hyprimate:window:movement:options:construction:variant", "Chooses how windows move: `crew_carry` carries the whole window, `crane` lifts it, and `piece_by_piece` moves its pieces. These use workers to resize; `native` uses Hyprland's normal movement and resizing.", String{&SConfigValues::m_movementConstructionVariant, "crew_carry", {CHOICES_21, false}}},
+@@ -392,6 +398,7 @@ constexpr Registration REGISTRATIONS[]{
+     {"plugin:hyprimate:window:open:options:smoke:duration", "Sets how long smoke takes to gather and form the opening window, in milliseconds.", Float{&SConfigValues::m_openSmokeDuration, 1400.0F, {.min = 0.0F}}, &SConfigValues::m_openSmokeDurationSet},
+     {"plugin:hyprimate:window:open:options:smoke:turbulence", "Changes the strength of rolling folds and curling wisps in the smoke.", Float{&SConfigValues::m_openSmokeTurbulence, 0.65F, {.min = 0.0F, .max = 1.0F}}, &SConfigValues::m_openSmokeTurbulenceSet},
+     {"plugin:hyprimate:window:open:options:smoke:direction", "Chooses where opening smoke comes from: `inside` starts at a random point inside the window, while an edge streams smoke from that screen edge. An edge the window does not face uses liquid's `default_animation_edge` choice instead.", String{&SConfigValues::m_openSmokeDirection, "inside", {CHOICES_7, false}}, &SConfigValues::m_openSmokeDirectionSet},
++    {"plugin:hyprimate:window:open:options:shred:duration", "Sets how long the shredded paper strips take to gather and fuse into the opening window, in milliseconds.", Float{&SConfigValues::m_openShredDuration, 750.0F, {.min = 0.0F}}, &SConfigValues::m_openShredDurationSet},
+     {"plugin:hyprimate:window:close:enabled", "Turns the selected window closing effect on or off without affecting movement. When off, Hyprland handles closing normally.", Bool{&SConfigValues::m_closeEnabled, true}},
+     {"plugin:hyprimate:window:close:options:liquid:duration", "Changes how long the window takes to drain to the screen edge, in milliseconds.", Float{&SConfigValues::m_closeLiquidDuration, 0.0F, {.min = 0.0F}}, &SConfigValues::m_closeLiquidDurationSet},
+     {"plugin:hyprimate:window:close:options:liquid:strength", "Changes how much the window bends as it drains away. At zero it closes without the liquid animation.", Float{&SConfigValues::m_closeLiquidStrength, 0.65F, {.min = 0.0F, .max = 1.5F}}, &SConfigValues::m_closeLiquidStrengthSet},
+@@ -428,6 +435,7 @@ constexpr Registration REGISTRATIONS[]{
+     {"plugin:hyprimate:window:close:options:smoke:duration", "Sets how long the closing window takes to gather into smoke and leave, in milliseconds. Trailing wisps can fade briefly afterward.", Float{&SConfigValues::m_closeSmokeDuration, 1600.0F, {.min = 0.0F}}, &SConfigValues::m_closeSmokeDurationSet},
+     {"plugin:hyprimate:window:close:options:smoke:turbulence", "Changes the strength of rolling folds and curling wisps in the smoke.", Float{&SConfigValues::m_closeSmokeTurbulence, 0.65F, {.min = 0.0F, .max = 1.0F}}, &SConfigValues::m_closeSmokeTurbulenceSet},
+     {"plugin:hyprimate:window:close:options:smoke:direction", "Chooses where closing smoke goes: `inside` gathers it at a random point in the window; an edge draws it toward that screen edge. An edge the window does not face uses liquid's `default_animation_edge` choice instead.", String{&SConfigValues::m_closeSmokeDirection, "bottom", {CHOICES_7, false}}, &SConfigValues::m_closeSmokeDirectionSet},
++    {"plugin:hyprimate:window:close:options:shred:duration", "Sets how long the closing window takes to shred into falling paper strips, in milliseconds.", Float{&SConfigValues::m_closeShredDuration, 900.0F, {.min = 0.0F}}, &SConfigValues::m_closeShredDurationSet},
+     {"plugin:hyprimate:window:movement:options:swarm:sprite", "Changes the creatures that carry the window. Use a sprite name from the sprites directory, with or without .png, or a PNG path; the image must have four columns and two rows of frames, with transparency shaping each creature.", String{&SConfigValues::m_movementSwarmSprite, "spider"}, &SConfigValues::m_movementSwarmSpriteSet},
+     {"plugin:hyprimate:window:movement:options:swarm:count", "Changes how many creatures carry each window. Fewer creatures carry larger pieces.", Int{&SConfigValues::m_movementSwarmCount, 250, {.min = 1, .max = 400}}, &SConfigValues::m_movementSwarmCountSet},
+     {"plugin:hyprimate:window:movement:options:swarm:speed", "Changes how fast the creatures travel, in pixels per second.", Float{&SConfigValues::m_movementSwarmSpeed, 1400.0F, {.min = 100.0F, .max = 6000.0F}}, &SConfigValues::m_movementSwarmSpeedSet},
+diff --git a/config/generated/hyprland_config_generated.hpp b/config/generated/hyprland_config_generated.hpp
+index d89de14..b32b1fa 100644
+--- a/config/generated/hyprland_config_generated.hpp
++++ b/config/generated/hyprland_config_generated.hpp
+@@ -104,6 +104,8 @@ struct SConfigValues {
+     CConfigValue<Config::FLOAT> m_globalSmokeDurationSet;
+     SP<Config::Values::CStringValue> m_globalSmokeDirection;
+     CConfigValue<Config::STRING> m_globalSmokeDirectionSet;
++    SP<Config::Values::CFloatValue> m_globalShredDuration;
++    CConfigValue<Config::FLOAT> m_globalShredDurationSet;
+     SP<Config::Values::CStringValue> m_globalLiquidSide;
+     CConfigValue<Config::STRING> m_globalLiquidSideSet;
+     SP<Config::Values::CBoolValue> m_globalLiquidSplash;
+@@ -261,6 +263,11 @@ struct SConfigValues {
+     SP<Config::Values::CColorValue> m_smokeColor;
+     SP<Config::Values::CFloatValue> m_smokeDensity;
+     SP<Config::Values::CFloatValue> m_smokeVariation;
++    SP<Config::Values::CIntValue> m_shredStrips;
++    SP<Config::Values::CFloatValue> m_shredSpread;
++    SP<Config::Values::CFloatValue> m_shredCurl;
++    SP<Config::Values::CFloatValue> m_shredShading;
++    SP<Config::Values::CFloatValue> m_shredGravity;
+     SP<Config::Values::CBoolValue> m_movementEnabled;
+     SP<Config::Values::CBoolValue> m_workspaceMovement;
+     SP<Config::Values::CStringValue> m_movementConstructionVariant;
+@@ -393,6 +400,8 @@ struct SConfigValues {
+     CConfigValue<Config::FLOAT> m_openSmokeTurbulenceSet;
+     SP<Config::Values::CStringValue> m_openSmokeDirection;
+     CConfigValue<Config::STRING> m_openSmokeDirectionSet;
++    SP<Config::Values::CFloatValue> m_openShredDuration;
++    CConfigValue<Config::FLOAT> m_openShredDurationSet;
+     SP<Config::Values::CBoolValue> m_closeEnabled;
+     SP<Config::Values::CFloatValue> m_closeLiquidDuration;
+     CConfigValue<Config::FLOAT> m_closeLiquidDurationSet;
+@@ -464,6 +473,8 @@ struct SConfigValues {
+     CConfigValue<Config::FLOAT> m_closeSmokeTurbulenceSet;
+     SP<Config::Values::CStringValue> m_closeSmokeDirection;
+     CConfigValue<Config::STRING> m_closeSmokeDirectionSet;
++    SP<Config::Values::CFloatValue> m_closeShredDuration;
++    CConfigValue<Config::FLOAT> m_closeShredDurationSet;
+     SP<Config::Values::CStringValue> m_movementSwarmSprite;
+     CConfigValue<Config::STRING> m_movementSwarmSpriteSet;
+     SP<Config::Values::CIntValue> m_movementSwarmCount;
+diff --git a/config/settings.json b/config/settings.json
+index b2715a9..1831a06 100644
+--- a/config/settings.json
++++ b/config/settings.json
+@@ -85,7 +85,7 @@
+   {"path":"wallpaper.source_namespace", "member":"m_wallpaperSourceNamespace", "type":"string", "default":"", "description":"Selects the exact background layer namespace that a wallpaper shader may use as its source. An empty string allows only the unobscured stock wallpaper."},
+   {"path":"window.enabled", "member":"m_enabled", "type":"boolean", "default":true, "description":"Turns window movement, opening and closing effects on or off."},
+   {"path":"window.during_workspace_switch", "member":"m_duringWorkspaceSwitch", "type":"boolean", "default":false, "description":"Shows window effects during workspace switches. When off, windows use Hyprland's normal appearance where available until the switch ends."},
+-  {"path":"window.style", "member":"m_style", "type":"string", "default":"liquid", "choices":["liquid","paper","cloth","swarm","bubble","smoke","burn","construction"], "internal_choices":["shader"], "work_in_progress":["burn"], "style_options_inherit":true, "description":"Chooses the window animation: `liquid` flows like water, `paper` crumples, `cloth` drapes like a curtain, `swarm` scatters into little creatures, `bubble` becomes a soap bubble, `smoke` turns to smoke, `burn` burns away like a page, and `construction` has a tiny crew build the window. Liquid, Paper, Cloth, Swarm, Bubble, Smoke, Burn and Construction use their bundled packages. If a package is unavailable, denied, or faults, ordinary compositor presentation remains. Bubble has no bundled effect for resizing alone."},
++  {"path":"window.style", "member":"m_style", "type":"string", "default":"liquid", "choices":["liquid","paper","cloth","swarm","bubble","smoke","burn","construction","shred"], "internal_choices":["shader"], "work_in_progress":["burn"], "style_options_inherit":true, "description":"Chooses the window animation: `liquid` flows like water, `paper` crumples, `cloth` drapes like a curtain, `swarm` scatters into little creatures, `bubble` becomes a soap bubble, `smoke` turns to smoke, `burn` burns away like a page, `construction` has a tiny crew build the window, and `shred` slices the window into paper strips that scatter on close and gather back into a single sheet on open. Liquid, Paper, Cloth, Swarm, Bubble, Smoke, Burn, Construction and Shred use their bundled packages. If a package is unavailable, denied, or faults, ordinary compositor presentation remains. Bubble has no bundled effect for resizing alone; Shred handles opening and closing."},
+   {"path":"window.open.effect", "member":"m_openEffect", "type":"string", "default":"", "description":"Replaces the built-in opening style with a custom shader effect package. Give the path to its `effect.json`; an empty string uses `window.style`."},
+   {"path":"window.close.effect", "member":"m_closeEffect", "type":"string", "default":"", "description":"Replaces the built-in closing style with a custom shader effect package. Give the path to its `effect.json`; an empty string uses `window.style`."},
+   {"path":"window.open.effect_parameters", "member":"m_openEffectParameters", "type":"string", "default":"{}", "description":"Changes the opening shader effect using JSON text that overrides parameters declared by its package."},
+@@ -144,6 +144,11 @@
+   {"path":"window.options.smoke.color", "member":"m_smokeColor", "type":"color", "default":"0x00000000", "description":"Tints the smoke body and wisps while retaining some window color. The color's alpha controls tint strength rather than smoke opacity; zero alpha uses the window's colors."},
+   {"path":"window.options.smoke.density", "member":"m_smokeDensity", "type":"float", "default":1, "min":0.25, "max":2, "description":"Changes how thick and layered the smoke looks. Lower values make the body lighter and wispier; thin outer smoke remains translucent."},
+   {"path":"window.options.smoke.variation", "member":"m_smokeVariation", "type":"float", "default":0.5, "min":0, "max":1, "description":"Changes how much the smoke's shape, movement, density and wisps vary between windows and animations. Zero makes animations alike while keeping natural motion and respecting the chosen directions."},
++  {"path":"window.options.shred.strips", "member":"m_shredStrips", "type":"int", "default":24, "min":8, "max":64, "description":"Number of vertical paper strips the window is sliced into when shredding on close and reassembling on open."},
++  {"path":"window.options.shred.spread", "member":"m_shredSpread", "type":"float", "default":0.6, "min":0, "max":1, "description":"How far the paper strips fan apart sideways while falling or gathering."},
++  {"path":"window.options.shred.curl", "member":"m_shredCurl", "type":"float", "default":0.65, "min":0, "max":1, "description":"How strongly the paper strips curl, twist, and flutter like light paper."},
++  {"path":"window.options.shred.shading", "member":"m_shredShading", "type":"float", "default":0.7, "min":0, "max":1, "description":"Strength of lighting, cut-paper fiber bevels, and paper backing shading."},
++  {"path":"window.options.shred.gravity", "member":"m_shredGravity", "type":"float", "default":1.0, "min":0.2, "max":2.5, "description":"Multiplier for how quickly the shredded strips drop on close and gather upward on open."},
+   {"path":"window.movement.enabled", "member":"m_movementEnabled", "type":"boolean", "default":true, "description":"Turns window movement effects on or off without changing opening or closing effects."},
+   {"path":"window.movement.workspace_movement", "member":"m_workspaceMovement", "type":"boolean", "default":true, "description":"Lets workspace slides trigger window movement effects. Turning this off does not affect ordinary movement, opening or closing."},
+   {"path":"window.movement.options.construction.variant", "member":"m_movementConstructionVariant", "type":"string", "default":"crew_carry", "choices":["native","crew_carry","crane","piece_by_piece"], "inherit":false, "description":"Chooses how windows move: `crew_carry` carries the whole window, `crane` lifts it, and `piece_by_piece` moves its pieces. These use workers to resize; `native` uses Hyprland's normal movement and resizing."},
+@@ -221,6 +226,7 @@
+   {"path":"window.open.options.smoke.duration", "member":"m_openSmokeDuration", "type":"float", "default":1400, "min":0, "description":"Sets how long smoke takes to gather and form the opening window, in milliseconds."},
+   {"path":"window.open.options.smoke.turbulence", "member":"m_openSmokeTurbulence", "type":"float", "default":0.65, "min":0, "max":1, "description":"Changes the strength of rolling folds and curling wisps in the smoke."},
+   {"path":"window.open.options.smoke.direction", "member":"m_openSmokeDirection", "type":"string", "default":"inside", "choices":["inside","top","bottom","left","right"], "description":"Chooses where opening smoke comes from: `inside` starts at a random point inside the window, while an edge streams smoke from that screen edge. An edge the window does not face uses liquid's `default_animation_edge` choice instead."},
++  {"path":"window.open.options.shred.duration", "member":"m_openShredDuration", "type":"float", "default":750, "min":0, "description":"Sets how long the shredded paper strips take to gather and fuse into the opening window, in milliseconds."},
+   {"path":"window.close.enabled", "member":"m_closeEnabled", "type":"boolean", "default":true, "description":"Turns the selected window closing effect on or off without affecting movement. When off, Hyprland handles closing normally."},
+   {"path":"window.close.options.liquid.duration", "member":"m_closeLiquidDuration", "type":"float", "default":0, "min":0, "natural_timing":true, "description":"Changes how long the window takes to drain to the screen edge, in milliseconds."},
+   {"path":"window.close.options.liquid.strength", "member":"m_closeLiquidStrength", "type":"float", "default":0.65, "min":0, "max":1.5, "description":"Changes how much the window bends as it drains away. At zero it closes without the liquid animation."},
+@@ -256,5 +262,6 @@
+   {"path":"window.close.options.bubble.duration", "member":"m_closeBubbleDuration", "type":"float", "default":420, "min":0, "description":"How long the bubble takes to thin, tear into strands and droplets, and disappear, in milliseconds."},
+   {"path":"window.close.options.smoke.duration", "member":"m_closeSmokeDuration", "type":"float", "default":1600, "min":0, "description":"Sets how long the closing window takes to gather into smoke and leave, in milliseconds. Trailing wisps can fade briefly afterward."},
+   {"path":"window.close.options.smoke.turbulence", "member":"m_closeSmokeTurbulence", "type":"float", "default":0.65, "min":0, "max":1, "description":"Changes the strength of rolling folds and curling wisps in the smoke."},
+-  {"path":"window.close.options.smoke.direction", "member":"m_closeSmokeDirection", "type":"string", "default":"bottom", "choices":["inside","top","bottom","left","right"], "description":"Chooses where closing smoke goes: `inside` gathers it at a random point in the window; an edge draws it toward that screen edge. An edge the window does not face uses liquid's `default_animation_edge` choice instead."}
++  {"path":"window.close.options.smoke.direction", "member":"m_closeSmokeDirection", "type":"string", "default":"bottom", "choices":["inside","top","bottom","left","right"], "description":"Chooses where closing smoke goes: `inside` gathers it at a random point in the window; an edge draws it toward that screen edge. An edge the window does not face uses liquid's `default_animation_edge` choice instead."},
++  {"path":"window.close.options.shred.duration", "member":"m_closeShredDuration", "type":"float", "default":900, "min":0, "description":"Sets how long the closing window takes to shred into falling paper strips, in milliseconds."}
+ ]
+diff --git a/src/shader/BackendSelection.hpp b/src/shader/BackendSelection.hpp
+index 2871b82..790445e 100644
+--- a/src/shader/BackendSelection.hpp
++++ b/src/shader/BackendSelection.hpp
+@@ -58,6 +58,10 @@ namespace hyprimate::backend {
+                 return "bundled:wasm-construction/effect-unified";
+             case Style::Smoke:
+                 return "bundled:wasm-smoke";
++            case Style::Shred:
++                return (which == Case::Open || which == Case::Close)
++                           ? std::optional{"bundled:wasm-shred"}
++                           : std::nullopt;
+             case Style::Swarm:
+             case Style::Shader:
+                 // Swarm is package-backed already and Shader is the package route itself.
+diff --git a/src/shader/Runtime.cmake b/src/shader/Runtime.cmake
+index dc74c2e..5578e1e 100644
+--- a/src/shader/Runtime.cmake
++++ b/src/shader/Runtime.cmake
+@@ -30,7 +30,7 @@ if(HYPRIMATE_STAGED_SHADER_DIR)
+         message(FATAL_ERROR "wasm-swarm is built from the checked-in source and cannot be externally staged")
+     endif()
+     foreach(package wasm-bubble wasm-burn wasm-claw wasm-cloth wasm-cloth-resize wasm-cloth-transition wasm-construction wasm-liquid
+-            wasm-paper-crumple wasm-paper-resize wasm-paper-worker wasm-smoke)
++            wasm-paper-crumple wasm-paper-resize wasm-paper-worker wasm-shred wasm-smoke)
+         set(staged "${HYPRIMATE_STAGED_SHADER_DIR}/${package}")
+         if(EXISTS "${staged}")
+             if(NOT EXISTS "${staged}/effect.json" OR NOT EXISTS "${staged}/simulation.wasm")
+@@ -193,6 +193,7 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/effects/WasmBubblePackages.cmake")
+ include("${CMAKE_CURRENT_SOURCE_DIR}/effects/WasmBurnPackage.cmake")
+ include("${CMAKE_CURRENT_SOURCE_DIR}/effects/WasmConstructionPackage.cmake")
+ include("${CMAKE_CURRENT_SOURCE_DIR}/effects/WasmSmokePackage.cmake")
++include("${CMAKE_CURRENT_SOURCE_DIR}/effects/WasmShredPackage.cmake")
+ include("${CMAKE_CURRENT_SOURCE_DIR}/effects/WasmSwarmPackage.cmake")
+ 
+ # The installation test receives one name=build-dir argument per package
+diff --git a/src/shader/WindowBackendParameters.hpp b/src/shader/WindowBackendParameters.hpp
+index 92b7f24..f9359a9 100644
+--- a/src/shader/WindowBackendParameters.hpp
++++ b/src/shader/WindowBackendParameters.hpp
+@@ -223,6 +223,15 @@ namespace hyprimate::backend {
+                 }
+                 break;
+             }
++            case Style::Shred: {
++                const auto &shred = config.shred;
++                put(out, "strips", int_value(shred.shared.strips));
++                put(out, "spread", real_value(shred.shared.spread));
++                put(out, "curl", real_value(shred.shared.curl));
++                put(out, "shading", real_value(shred.shared.shading));
++                put(out, "gravity", real_value(shred.shared.gravity));
++                break;
++            }
+             case Style::Swarm:
+             case Style::Shader:
+                 break;
+@@ -312,6 +321,16 @@ namespace hyprimate::backend {
+                     return std::isfinite(d) && d > 0.0 ? d : safe_fallback;
+                 }
+                 break;
++            case Style::Shred:
++                if (which == Case::Open) {
++                    const double d = config.shred.open.duration;
++                    return std::isfinite(d) && d > 0.0 ? d : safe_fallback;
++                }
++                if (which == Case::Close) {
++                    const double d = config.shred.close.duration;
++                    return std::isfinite(d) && d > 0.0 ? d : safe_fallback;
++                }
++                break;
+             case Style::Swarm:
+             case Style::Shader:
+                 break;
+diff --git a/effects/WasmShredPackage.cmake b/effects/WasmShredPackage.cmake
+new file mode 100644
+index 0000000..6acf3c8
+--- /dev/null
++++ b/effects/WasmShredPackage.cmake
+@@ -0,0 +1,15 @@
++hyprimate_wasm_package_is_staged(wasm-shred shred_is_staged)
++if(NOT shred_is_staged)
++    set(shred_source "${CMAKE_CURRENT_LIST_DIR}/wasm-shred")
++    set(shred_output "${CMAKE_CURRENT_BINARY_DIR}/generated-shaders/wasm-shred")
++
++    hyprimate_add_wasm_package(wasm-shred OUTPUT_DIR "${shred_output}" INSTALL
++        MANIFEST "${shred_source}/effect.json"
++        SOURCES "${shred_source}/simulation.cpp"
++        INCLUDE_DIRS src sdk/include
++        LINK_OPTIONS -Wl,--strip-all
++        ASSETS
++            "${shred_source}/effect.json"
++            "${shred_source}/shred.vert"
++            "${shred_source}/shred.frag")
++endif()
+diff --git a/effects/wasm-shred/effect.json b/effects/wasm-shred/effect.json
+new file mode 100644
+index 0000000..1c15ec0
+--- /dev/null
++++ b/effects/wasm-shred/effect.json
+@@ -0,0 +1,46 @@
++{
++  "version": 2,
++  "events": ["open", "close"],
++  "wasm": {"path": "simulation.wasm", "abi": 1},
++  "window_lifecycle": {
++    "version": 1,
++    "drive_body": true,
++    "settle_open_fade": true,
++    "close_placement": "fixed"
++  },
++  "parameters": {
++    "curl": {"type": "float", "default": 0.65, "min": 0.0, "max": 1.0},
++    "gravity": {"type": "float", "default": 1.0, "min": 0.2, "max": 2.5},
++    "shading": {"type": "float", "default": 0.7, "min": 0.0, "max": 1.0},
++    "spread": {"type": "float", "default": 0.6, "min": 0.0, "max": 1.0},
++    "strip_count": {"type": "int", "default": 0, "min": 0, "max": 64},
++    "strips": {"type": "int", "default": 24, "min": 8, "max": 64}
++  },
++  "buffers": {
++    "strips": {"bytes": 6144}
++  },
++  "meshes": {
++    "strips": {
++      "primitive": "triangles",
++      "count": 192,
++      "instances": 64,
++      "draw_instances": "strip_count",
++      "attributes": [
++        {"location": 0, "buffer": "strips", "components": 4, "stride": 96, "offset": 0, "divisor": 1},
++        {"location": 1, "buffer": "strips", "components": 4, "stride": 96, "offset": 16, "divisor": 1},
++        {"location": 2, "buffer": "strips", "components": 4, "stride": 96, "offset": 32, "divisor": 1},
++        {"location": 3, "buffer": "strips", "components": 4, "stride": 96, "offset": 48, "divisor": 1},
++        {"location": 4, "buffer": "strips", "components": 4, "stride": 96, "offset": 64, "divisor": 1},
++        {"location": 5, "buffer": "strips", "components": 4, "stride": 96, "offset": 80, "divisor": 1}
++      ]
++    }
++  },
++  "passes": [
++    {"name": "begin", "phase": "initialize", "cpu": "begin"},
++    {"name": "observe", "phase": "update", "cpu": "observe"},
++    {"name": "project", "phase": "update", "cpu": "project",
++     "outputs": ["strips"], "parameters": ["strip_count"]},
++    {"name": "shreds", "phase": "render", "vertex": "shred.vert", "fragment": "shred.frag",
++     "mesh": "strips", "outputs": ["output"], "blend": "premultiplied"}
++  ]
++}
+diff --git a/effects/wasm-shred/simulation.cpp b/effects/wasm-shred/simulation.cpp
+new file mode 100644
+index 0000000..b21bd38
+--- /dev/null
++++ b/effects/wasm-shred/simulation.cpp
+@@ -0,0 +1,426 @@
++#include <algorithm>
++#include <array>
++#include <bit>
++#include <cmath>
++#include <cstdint>
++#include <numbers>
++
++#include "hyprimate_window_v1.h"
++#include "parameter_indices.hpp"
++
++namespace {
++constexpr std::size_t MAX_STRIPS = 64;
++constexpr double PI = std::numbers::pi;
++
++struct Vec3 {
++    double x = 0.0;
++    double y = 0.0;
++    double z = 0.0;
++};
++
++struct Quat {
++    float x = 0.0f;
++    float y = 0.0f;
++    float z = 0.0f;
++    float w = 1.0f;
++};
++
++struct alignas(16) StripGpu {
++    float box[4]{};    // x0, y0, x1, y1 (window local px)
++    float place[4]{};  // cx, cy, z, alpha
++    float quat[4]{};   // qx, qy, qz, qw
++    float bend[4]{};   // longCurl, crossCurl, flutterAmp, flutterPhase
++    float cut[4]{};    // cutFront, peelPx, seamStrength, shading
++    float meta[4]{};   // edgeLeftWeight, edgeRightWeight, viewW, viewH
++};
++static_assert(sizeof(StripGpu) == 96, "StripGpu stride mismatch");
++
++struct StripTrait {
++    double u0 = 0.0;
++    double u1 = 1.0;
++    double delay = 0.0;        // 0..1
++    double wave_delay = 0.0;   // 0..1
++    double drift = 0.0;        // -1..1
++    double fall_mult = 1.0;    // 0.78..1.28
++    double pitch_amp = 0.0;    // rad
++    double yaw_amp = 0.0;      // rad
++    double roll_amp = 0.0;     // rad
++    double long_curl = 0.0;    // -1..1
++    double flutter_freq = 1.0; // 0.6..1.5
++    double phase = 0.0;        // 0..2pi
++    double z_layer = 0.0;      // -1..1
++    double alt = 1.0;          // -1 or +1
++};
++
++struct Config {
++    std::int32_t strips = 24;
++    double spread = 0.6;
++    double curl = 0.65;
++    double shading = 0.7;
++    double gravity = 1.0;
++};
++
++struct State {
++    Config cfg{};
++    std::array<StripTrait, MAX_STRIPS> traits{};
++    std::array<StripGpu, MAX_STRIPS> gpu{};
++    std::uint64_t event_seed = 0;
++    double width = 1.0;
++    double height = 1.0;
++    double screen_x = 0.0;
++    double screen_y = 0.0;
++    double screen_w = 1920.0;
++    double screen_h = 1080.0;
++    double capture_x = 0.0;
++    double capture_y = 0.0;
++    double duration = 0.85;
++    double elapsed = 0.0;
++    bool is_open = false;
++    bool begun = false;
++    bool complete = false;
++};
++
++State g_state;
++
++double clamp01(double v) {
++    return std::clamp(v, 0.0, 1.0);
++}
++
++double smoothstep(double e0, double e1, double x) {
++    const double t = clamp01((x - e0) / std::max(e1 - e0, 1e-6));
++    return t * t * (3.0 - (2.0 * t));
++}
++
++std::uint64_t splitmix64(std::uint64_t &state) {
++    std::uint64_t z = (state += 0x9e3779b97f4a7c15ULL);
++    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ULL;
++    z = (z ^ (z >> 27)) * 0x94d049bb133111ebULL;
++    return z ^ (z >> 31);
++}
++
++double rand_unit(std::uint64_t &state) {
++    return double(splitmix64(state) >> 11) * (1.0 / 9007199254740992.0);
++}
++
++double rand_signed(std::uint64_t &state) {
++    return (2.0 * rand_unit(state)) - 1.0;
++}
++
++Quat quat_from_euler(double pitch, double yaw, double roll) {
++    const double cp = std::cos(pitch * 0.5);
++    const double sp = std::sin(pitch * 0.5);
++    const double cy = std::cos(yaw * 0.5);
++    const double sy = std::sin(yaw * 0.5);
++    const double cr = std::cos(roll * 0.5);
++    const double sr = std::sin(roll * 0.5);
++    // Intrinsic Z * Y * X composition
++    const double w = (cr * cp * cy) + (sr * sp * sy);
++    const double x = (cr * sp * cy) - (sr * cp * sy);
++    const double y = (cr * cp * sy) + (sr * sp * cy);
++    const double z = (sr * cp * cy) - (cr * sp * sy);
++    return {float(x), float(y), float(z), float(w)};
++}
++
++bool read_float(std::uint32_t index, double &out) {
++    HyprimateParameterV1 p{};
++    if (hyprimate_parameter(index, &p) != 0 || p.type != HYPRIMATE_FLOAT) return false;
++    const double v = std::bit_cast<float>(p.words[0]);
++    if (!std::isfinite(v)) return false;
++    out = v;
++    return true;
++}
++
++bool read_int(std::uint32_t index, std::int32_t &out) {
++    HyprimateParameterV1 p{};
++    if (hyprimate_parameter(index, &p) != 0 || p.type != HYPRIMATE_INT) return false;
++    out = std::bit_cast<std::int32_t>(p.words[0]);
++    return true;
++}
++
++int write_int(std::uint32_t index, std::uint32_t value) {
++    const HyprimateParameterV1 p{HYPRIMATE_INT, 0, {value, 0, 0, 0}};
++    return hyprimate_set_parameter(index, &p);
++}
++
++bool read_config(Config &cfg) {
++    std::int32_t strips = 24;
++    if (!read_int(PARAM_STRIPS, strips) || !read_float(PARAM_SPREAD, cfg.spread) ||
++        !read_float(PARAM_CURL, cfg.curl) || !read_float(PARAM_SHADING, cfg.shading) ||
++        !read_float(PARAM_GRAVITY, cfg.gravity)) {
++        return false;
++    }
++    cfg.strips = std::clamp(strips, 8, static_cast<std::int32_t>(MAX_STRIPS));
++    cfg.spread = std::clamp(cfg.spread, 0.0, 1.0);
++    cfg.curl = std::clamp(cfg.curl, 0.0, 1.0);
++    cfg.shading = std::clamp(cfg.shading, 0.0, 1.0);
++    cfg.gravity = std::clamp(cfg.gravity, 0.2, 2.5);
++    return true;
++}
++
++void build_traits(std::uint64_t seed, std::int32_t count) {
++    std::uint64_t rng = seed ^ 0x517cc1b727220a95ULL;
++    std::array<double, MAX_STRIPS> weights{};
++    double total = 0.0;
++    for (std::int32_t i = 0; i < count; ++i) {
++        weights[i] = 1.0 + (0.12 * rand_signed(rng));
++        total += weights[i];
++    }
++    double cursor = 0.0;
++    for (std::int32_t i = 0; i < count; ++i) {
++        auto &tr = g_state.traits[i];
++        tr.u0 = cursor;
++        cursor = (i == count - 1) ? 1.0 : cursor + (weights[i] / total);
++        tr.u1 = cursor;
++        const double u_mid = 0.5 * (tr.u0 + tr.u1);
++        const double dist_center = std::abs(u_mid - 0.5) * 2.0; // 0 center, 1 edge
++        tr.alt = (i % 2 == 0) ? -1.0 : 1.0;
++        tr.delay = std::clamp(0.45 * dist_center + 0.55 * rand_unit(rng), 0.0, 1.0);
++        tr.wave_delay = std::clamp(0.50 * (1.0 - dist_center) + 0.50 * rand_unit(rng), 0.0, 1.0);
++        tr.drift = rand_signed(rng);
++        tr.fall_mult = 0.78 + (0.50 * rand_unit(rng));
++        tr.pitch_amp = rand_signed(rng) * (0.45 + 0.55 * rand_unit(rng));
++        const double yaw_sign = (rand_unit(rng) < 0.5) ? -1.0 : 1.0;
++        tr.yaw_amp = yaw_sign * (0.55 + 1.15 * rand_unit(rng));
++        tr.roll_amp = rand_signed(rng) * (0.28 + 0.45 * rand_unit(rng));
++        const double curl_sign = (rand_unit(rng) < 0.5) ? -1.0 : 1.0;
++        tr.long_curl = curl_sign * (0.55 + 0.45 * rand_unit(rng));
++        tr.flutter_freq = 0.65 + (0.85 * rand_unit(rng));
++        tr.phase = rand_unit(rng) * 2.0 * PI;
++        tr.z_layer = rand_signed(rng);
++    }
++}
++
++void capture_geometry(const HyprimateWindowObservationV1 &o) {
++    const double *cap = g_state.is_open ? o.rest_capture : o.capture;
++    const double w = (std::isfinite(cap[2]) && cap[2] > 1.0) ? cap[2] : o.capture[2];
++    const double h = (std::isfinite(cap[3]) && cap[3] > 1.0) ? cap[3] : o.capture[3];
++    g_state.capture_x = std::isfinite(cap[0]) ? cap[0] : o.capture[0];
++    g_state.capture_y = std::isfinite(cap[1]) ? cap[1] : o.capture[1];
++    g_state.width = std::max(w, 1.0);
++    g_state.height = std::max(h, 1.0);
++    if (std::isfinite(o.screen[2]) && o.screen[2] > 1.0 && std::isfinite(o.screen[3]) &&
++        o.screen[3] > 1.0) {
++        g_state.screen_x = o.screen[0];
++        g_state.screen_y = o.screen[1];
++        g_state.screen_w = o.screen[2];
++        g_state.screen_h = o.screen[3];
++    } else {
++        g_state.screen_x = g_state.capture_x - 320.0;
++        g_state.screen_y = g_state.capture_y - 240.0;
++        g_state.screen_w = g_state.width + 640.0;
++        g_state.screen_h = g_state.height + 640.0;
++    }
++}
++} // namespace
++
++extern "C" HYPRIMATE_ENTRY("begin") std::int32_t begin() {
++    g_state = State{};
++    return read_config(g_state.cfg) ? 0 : -1;
++}
++
++extern "C" HYPRIMATE_ENTRY("observe") std::int32_t observe() {
++    HyprimateWindowObservationV1 o{};
++    if (hyprimate_window_observation(&o) != 0) return -1;
++
++    const bool entry = (o.flags & HYPRIMATE_WINDOW_EVENT_ENTRY) != 0;
++    if (entry || !g_state.begun) {
++        if (!read_config(g_state.cfg)) return -1;
++        g_state.is_open = (o.event == HYPRIMATE_OPEN);
++        g_state.event_seed = o.event_seed ? o.event_seed : o.acquisition_seed;
++        g_state.elapsed = 0.0;
++        g_state.complete = false;
++        g_state.duration = (std::isfinite(o.requested_duration_s) && o.requested_duration_s > 0.01)
++            ? o.requested_duration_s
++            : (g_state.is_open ? 0.75 : 0.90);
++        capture_geometry(o);
++        build_traits(g_state.event_seed, g_state.cfg.strips);
++        g_state.begun = true;
++    } else {
++        if (std::isfinite(o.delta_s) && o.delta_s > 0.0) {
++            g_state.elapsed += std::min(o.delta_s, 0.1);
++        }
++        if (g_state.elapsed >= g_state.duration) {
++            g_state.complete = true;
++        }
++    }
++
++    HyprimateWindowStepResultV1 result{};
++    result.status = g_state.complete ? HYPRIMATE_WINDOW_COMPLETE : HYPRIMATE_WINDOW_DRAW;
++    if (result.status == HYPRIMATE_WINDOW_DRAW && entry && g_state.is_open) {
++        result.action = HYPRIMATE_WINDOW_DRIVE;
++        std::copy(std::begin(o.goal_body), std::end(o.goal_body), result.body);
++    }
++    return hyprimate_window_step_result(&result);
++}
++
++extern "C" HYPRIMATE_ENTRY("project") std::int32_t project() {
++    HyprimateWindowObservationV1 o{};
++    if (!g_state.begun || hyprimate_window_observation(&o) != 0) return -1;
++
++    const std::int32_t count = g_state.cfg.strips;
++    const double W = g_state.width;
++    const double H = g_state.height;
++    const double t = clamp01(g_state.elapsed / std::max(g_state.duration, 0.01));
++    const double spread = g_state.cfg.spread;
++    const double curl = g_state.cfg.curl;
++    const double shading = g_state.cfg.shading;
++    const double gravity = g_state.cfg.gravity;
++    const double bottom_reach =
++        std::max((g_state.screen_y + g_state.screen_h) - g_state.capture_y, H) + (H * 0.45);
++    const double persp = std::max(std::max(W, H) * 1.45, 900.0);
++
++    double raw_min_x = 0.0;
++    double raw_min_y = 0.0;
++    double raw_max_x = W;
++    double raw_max_y = H;
++
++    for (std::int32_t i = 0; i < count; ++i) {
++        const auto &tr = g_state.traits[i];
++        const double x0 = tr.u0 * W;
++        const double x1 = tr.u1 * W;
++        const double sw = std::max(x1 - x0, 1.0);
++        const double rest_cx = 0.5 * (x0 + x1);
++        const double rest_cy = 0.5 * H;
++        const double lat = (rest_cx / W) - 0.5; // -0.5..+0.5
++
++        double dx = 0.0;
++        double dy = 0.0;
++        double dz = 0.0;
++        double pitch = 0.0;
++        double yaw = 0.0;
++        double roll = 0.0;
++        double long_curl = 0.0;
++        double cross_curl = 0.0;
++        double flutter_amp = 0.0;
++        double flutter_phase = 0.0;
++        double cut_front = 1.0;
++        double peel_px = 0.0;
++        double seam = 0.0;
++        double alpha = 1.0;
++
++        if (!g_state.is_open) {
++            // CLOSE: slice upward from bottom, peel apart & curl, then drop and tumble away.
++            const double cut_start = 0.06 * tr.delay;
++            const double cut_end = cut_start + 0.30;
++            cut_front = smoothstep(cut_start, cut_end, t);
++            const double fall_start = cut_start + 0.14;
++            const double u_fall = clamp01((t - fall_start) / std::max(1.0 - fall_start, 0.25));
++            const double detach = smoothstep(0.0, 0.22, u_fall);
++            const double curl_scale = 0.25 + (0.75 * curl);
++
++            peel_px = tr.alt * (10.0 + (22.0 * spread)) * std::sin(cut_front * PI) * (1.0 - detach);
++            dy = bottom_reach * (0.20 * u_fall + 0.80 * u_fall * u_fall) * (0.55 + 0.45 * gravity) *
++                 tr.fall_mult;
++            dx = ((lat * W * 0.52) + (tr.alt * 50.0) + (tr.drift * 65.0)) * spread *
++                 std::pow(u_fall, 1.15);
++            dz = ((tr.z_layer * 95.0) + (tr.alt * 42.0 * std::sin(u_fall * PI))) *
++                 (0.35 + (0.65 * spread)) * smoothstep(0.0, 0.25, u_fall);
++
++            pitch = ((tr.pitch_amp * 1.45 * u_fall) +
++                        (0.24 * std::sin((u_fall * 7.5) + tr.phase))) *
++                    curl_scale * detach;
++            yaw = ((tr.yaw_amp * 1.95 * u_fall) +
++                      (0.32 * std::cos((u_fall * 6.0) + tr.phase))) *
++                  curl_scale * detach;
++            roll = ((tr.roll_amp * 0.75 * u_fall) + (tr.alt * 0.18 * spread * u_fall)) * detach;
++
++            const double bend_env = std::max(cut_front * 0.55, u_fall);
++            long_curl = (26.0 + (48.0 * curl)) * tr.long_curl * bend_env;
++            cross_curl = (4.0 + (10.0 * curl)) * tr.alt * bend_env;
++            flutter_amp = (5.0 + (25.0 * curl)) * ((0.35 * cut_front) + (0.65 * u_fall));
++            flutter_phase = tr.phase + (t * (4.5 + (3.0 * tr.flutter_freq)));
++            seam = 1.0;
++            alpha = 1.0 - smoothstep(0.84, 1.0, u_fall);
++        } else {
++            // OPEN: scattered paper strips rise, gather, unwind, and fuse into a flat sheet.
++            const double t_start = 0.20 * tr.wave_delay;
++            const double t_end = std::min(0.95, t_start + 0.74);
++            const double p = clamp01((t - t_start) / std::max(t_end - t_start, 0.20));
++            const double ease = 1.0 - std::pow(1.0 - p, 3.2);
++            const double inv = 1.0 - ease;
++            const double settle = std::sin(p * PI) * std::pow(inv, 1.4);
++            const double curl_scale = 0.25 + (0.75 * curl);
++
++            dy = H * (0.48 + (0.42 * tr.fall_mult)) * (0.55 + (0.45 * gravity)) * inv;
++            dx = ((lat * W * 0.75) + (tr.alt * 72.0) + (tr.drift * 78.0)) * spread *
++                 std::pow(inv, 1.15);
++            dz = (tr.z_layer * 130.0 * inv) + (26.0 * settle * tr.alt);
++
++            pitch = tr.pitch_amp * 1.10 * inv * curl_scale;
++            yaw = tr.yaw_amp * 1.65 * inv * curl_scale;
++            roll = ((tr.roll_amp * 0.65) + (tr.alt * 0.22 * spread)) * inv;
++
++            long_curl = (24.0 + (44.0 * curl)) * tr.long_curl * inv;
++            cross_curl = (4.0 + (10.0 * curl)) * tr.alt * inv;
++            flutter_amp = (5.0 + (22.0 * curl)) * inv;
++            flutter_phase = tr.phase + (t * (5.0 + (2.5 * tr.flutter_freq)));
++            cut_front = 1.0;
++            seam = 1.0 - smoothstep(0.76, 0.96, t);
++            alpha = smoothstep(0.0, 0.14, p);
++        }
++
++        const double cx = rest_cx + dx;
++        const double cy = rest_cy + dy;
++        const Quat q = quat_from_euler(pitch, yaw, roll);
++
++        auto &out = g_state.gpu[i];
++        out.box[0] = float(x0);
++        out.box[1] = float(0.0);
++        out.box[2] = float(x1);
++        out.box[3] = float(H);
++        out.place[0] = float(cx);
++        out.place[1] = float(cy);
++        out.place[2] = float(dz);
++        out.place[3] = float(alpha);
++        out.quat[0] = q.x;
++        out.quat[1] = q.y;
++        out.quat[2] = q.z;
++        out.quat[3] = q.w;
++        out.bend[0] = float(long_curl);
++        out.bend[1] = float(cross_curl);
++        out.bend[2] = float(flutter_amp);
++        out.bend[3] = float(flutter_phase);
++        out.cut[0] = float(cut_front);
++        out.cut[1] = float(peel_px);
++        out.cut[2] = float(seam);
++        out.cut[3] = float(shading);
++        out.meta[0] = (i == 0) ? 0.0f : 1.0f;
++        out.meta[1] = (i == count - 1) ? 0.0f : 1.0f;
++        out.meta[2] = float(W);
++        out.meta[3] = float(H);
++
++        // Project conservative strip bounds (accounting for perspective and curl).
++        const double w_scale = 1.0 / std::max((persp - dz) / persp, 0.25);
++        const double half_diag = 0.55 * std::hypot(sw + std::abs(peel_px), H) +
++            std::abs(long_curl) + std::abs(flutter_amp) + 32.0;
++        const double sx = (0.5 * W) + ((cx - (0.5 * W)) * w_scale);
++        const double sy = (0.5 * H) + ((cy - (0.5 * H)) * w_scale);
++        raw_min_x = std::min(raw_min_x, sx - (half_diag * w_scale));
++        raw_max_x = std::max(raw_max_x, sx + (half_diag * w_scale));
++        raw_min_y = std::min(raw_min_y, sy - (half_diag * w_scale));
++        raw_max_y = std::max(raw_max_y, sy + (half_diag * w_scale));
++    }
++
++    // Back-to-front ordering keeps translucent AA cut edges clean on overlapping strips.
++    std::sort(g_state.gpu.begin(), g_state.gpu.begin() + count,
++        [](const StripGpu &a, const StripGpu &b) { return a.place[2] < b.place[2]; });
++
++    const double scr_rel_x = g_state.screen_x - g_state.capture_x;
++    const double scr_rel_y = g_state.screen_y - g_state.capture_y;
++    const double min_x = std::min(0.0, std::max(scr_rel_x - 180.0, raw_min_x));
++    const double min_y = std::min(0.0, std::max(scr_rel_y - 180.0, raw_min_y));
++    const double max_x = std::max(W, std::min(scr_rel_x + g_state.screen_w + 180.0, raw_max_x));
++    const double max_y = std::max(H, std::min(scr_rel_y + g_state.screen_h + 180.0, raw_max_y));
++
++    HyprimateWindowPoseResultV1 pose{};
++    pose.bounds[0] = min_x;
++    pose.bounds[1] = min_y;
++    pose.bounds[2] = std::max(max_x - min_x, W);
++    pose.bounds[3] = std::max(max_y - min_y, H);
++    pose.progress = float(t);
++
++    const std::uint32_t bytes = static_cast<std::uint32_t>(count) * sizeof(StripGpu);
++    return hyprimate_window_stage_output(0, g_state.gpu.data(), bytes) ||
++        write_int(PASS_PROJECT_STRIP_COUNT, static_cast<std::uint32_t>(count)) ||
++        hyprimate_window_pose_result(&pose);
++}
+diff --git a/effects/wasm-shred/shred.vert b/effects/wasm-shred/shred.vert
+new file mode 100644
+index 0000000..f862f39
+--- /dev/null
++++ b/effects/wasm-shred/shred.vert
+@@ -0,0 +1,75 @@
++layout(location = 0) in vec4 stripBox;
++layout(location = 1) in vec4 stripPlace;
++layout(location = 2) in vec4 stripQuat;
++layout(location = 3) in vec4 stripBend;
++layout(location = 4) in vec4 stripCut;
++layout(location = 5) in vec4 stripMeta;
++
++out vec2 hypr_uv;
++out vec2 vSrcUv;
++out vec2 vLocalUv;
++out vec3 vNormal;
++flat out vec4 vCut;
++flat out vec4 vEdge;
++flat out float vAlpha;
++
++const vec2 CORNERS[6] = vec2[6](
++    vec2(0.0, 0.0), vec2(1.0, 0.0), vec2(0.0, 1.0),
++    vec2(0.0, 1.0), vec2(1.0, 0.0), vec2(1.0, 1.0)
++);
++
++vec3 rotateQuat(vec4 q, vec3 v) {
++    vec3 t = 2.0 * cross(q.xyz, v);
++    return v + q.w * t + cross(q.xyz, t);
++}
++
++void main() {
++    int cell = gl_VertexID / 6;
++    int col = cell % 2;
++    int row = cell / 2;
++    vec2 corner = CORNERS[gl_VertexID % 6];
++    vec2 st = vec2((float(col) + corner.x) * 0.5, (float(row) + corner.y) / 16.0);
++
++    vec2 viewSize = max(stripMeta.zw, vec2(1.0));
++    vec2 stripSize = max(stripBox.zw - stripBox.xy, vec2(1.0));
++    vec2 srcPx = mix(stripBox.xy, stripBox.zw, st);
++    vec2 restCenter = 0.5 * (stripBox.xy + stripBox.zw);
++    vec2 q = srcPx - restCenter;
++
++    float cutFront = stripCut.x;
++    float belowCut = cutFront >= 0.999
++        ? 1.0
++        : smoothstep(1.0 - cutFront - 0.08, 1.0 - cutFront + 0.14, st.y);
++    float wHeight = cutFront >= 0.999 ? 1.0 : (belowCut * belowCut);
++
++    float xc = (st.x - 0.5) * 2.0;
++    float yc = st.y - 0.5;
++    float waveArg = st.y * 7.2256631 + stripBend.w;
++    float zLong = stripBend.x * wHeight * (4.0 * yc * yc - 0.35);
++    float zCross = stripBend.y * wHeight * (xc * xc - 0.33);
++    float zWave = stripBend.z * wHeight * sin(waveArg);
++    float xPeel = stripCut.y * wHeight * st.y;
++
++    float dzdx = (2.0 * stripBend.y * wHeight * xc) / max(0.5 * stripSize.x, 1.0);
++    float dzdy = (stripBend.x * wHeight * 8.0 * yc
++        + stripBend.z * wHeight * cos(waveArg) * 7.2256631) / max(stripSize.y, 1.0);
++    vec3 localNormal = normalize(vec3(-dzdx, -dzdy, 1.0));
++
++    vec3 local = vec3(q.x + xPeel, q.y, zLong + zCross + zWave);
++    vec3 world = stripPlace.xyz + rotateQuat(stripQuat, local);
++    vNormal = rotateQuat(stripQuat, localNormal);
++
++    float persp = max(max(viewSize.x, viewSize.y) * 1.45, 900.0);
++    float w = max((persp - world.z) / persp, 0.25);
++    vec2 screen = 0.5 * viewSize + (world.xy - 0.5 * viewSize) / w;
++    vec2 tuv = (screen / max(hypr_size, vec2(1.0)) - hypr_domain.xy) / max(hypr_domain.zw, vec2(1e-5));
++    float ndcZ = clamp(-world.z / persp, -0.95, 0.95);
++
++    hypr_uv = tuv;
++    vSrcUv = srcPx / viewSize;
++    vLocalUv = st;
++    vCut = stripCut;
++    vEdge = vec4(stripMeta.x, stripMeta.y, stripSize.x, stripSize.y);
++    vAlpha = stripPlace.w;
++    gl_Position = vec4((tuv * 2.0 - 1.0) * w, ndcZ * w, w);
++}
+diff --git a/effects/wasm-shred/shred.frag b/effects/wasm-shred/shred.frag
+new file mode 100644
+index 0000000..5bc530f
+--- /dev/null
++++ b/effects/wasm-shred/shred.frag
+@@ -0,0 +1,69 @@
++in vec2 vSrcUv;
++in vec2 vLocalUv;
++in vec3 vNormal;
++flat in vec4 vCut;
++flat in vec4 vEdge;
++flat in float vAlpha;
++
++layout(location = 0) out vec4 fragColor;
++
++float hash21(vec2 p) {
++    p = fract(p * vec2(123.34, 456.21));
++    p += dot(p, p + 45.32);
++    return fract(p.x * p.y);
++}
++
++void main() {
++    float cutFront = vCut.x;
++    float seam = vCut.z;
++    if (cutFront < 0.999) {
++        float cutMask = smoothstep(0.0, 0.05, cutFront)
++            * smoothstep(1.0 - cutFront - 0.04, 1.0 - cutFront + 0.025, vLocalUv.y);
++        seam *= cutMask;
++    }
++
++    float edgeActive = mix(vEdge.x, vEdge.y, step(0.5, vLocalUv.x));
++    float edgeDistPx = min(vLocalUv.x, 1.0 - vLocalUv.x) * vEdge.z;
++    float slitInset = 0.72 * seam * edgeActive;
++    float cov = seam > 0.004
++        ? smoothstep(slitInset - 0.65, slitInset + 0.55, edgeDistPx)
++        : 1.0;
++    if (cov < 0.04) discard;
++
++    vec4 src = hypr_sample_source(vSrcUv);
++    if (src.a < 0.003) discard;
++
++    float shading = vCut.w;
++    vec3 n = normalize(vNormal);
++    bool front = n.z >= 0.0;
++    vec3 nf = front ? n : -n;
++    vec3 light = normalize(vec3(-0.32, -0.52, 0.80));
++    float tilt = clamp(1.0 - nf.z, 0.0, 1.0);
++    float ndl = max(dot(nf, light), 0.0);
++    float litMix = clamp(shading * (0.28 + 0.95 * tilt + 0.65 * seam), 0.0, 1.0);
++    float diffuse = mix(1.0, 0.62 + 0.52 * ndl, litMix);
++    float spec = pow(max(dot(reflect(-light, nf), vec3(0.0, 0.0, 1.0)), 0.0), 14.0)
++        * 0.14 * shading * tilt;
++
++    float grain = (hash21(floor(vSrcUv * vec2(220.0, 320.0))) - 0.5) * 0.045;
++    float bevel = (1.0 - smoothstep(slitInset, slitInset + 2.3, edgeDistPx)) * seam * edgeActive;
++    float crease = (1.0 - smoothstep(slitInset, slitInset + 1.05, edgeDistPx)) * seam * edgeActive;
++    vec3 paperStock = vec3(0.925, 0.905, 0.862) + grain;
++    vec3 edgeStock = vec3(0.97, 0.955, 0.925) + grain * 0.6;
++
++    vec3 outRgb;
++    if (front) {
++        outRgb = src.rgb * diffuse + vec3(spec) * src.a;
++        outRgb = mix(outRgb, edgeStock * src.a, bevel * 0.58 * (0.45 + 0.55 * shading));
++        outRgb *= 1.0 - crease * 0.24 * (0.4 + 0.6 * shading);
++    } else {
++        float backShade = mix(0.92, 0.56 + 0.52 * ndl, clamp(0.35 + 0.65 * shading, 0.0, 1.0));
++        vec3 baseBack = mix(paperStock * src.a, src.rgb, 0.14);
++        outRgb = baseBack * backShade;
++        outRgb = mix(outRgb, edgeStock * src.a, bevel * 0.45);
++        outRgb *= 1.0 - crease * 0.20;
++    }
++
++    float a = src.a * cov * vAlpha;
++    fragColor = vec4(outRgb * (cov * vAlpha), a);
++}

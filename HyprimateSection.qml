@@ -68,6 +68,16 @@ ColumnLayout {
         h.smokeTurbulence = 0.65;
         h.smokeTrail = 0.65;
         h.smokeDensity = 1.0;
+        h.smokeDirection = "bottom";
+        h.smokeOpenDirection = "inside";
+
+        h.shredOpenDuration = 750;
+        h.shredCloseDuration = 900;
+        h.shredStrips = 24;
+        h.shredSpread = 0.6;
+        h.shredCurl = 0.65;
+        h.shredShading = 0.7;
+        h.shredGravity = 1.0;
 
         h.burnOpenDuration = 750;
         h.burnCloseDuration = 1050;
@@ -411,6 +421,8 @@ ColumnLayout {
                   summary: Translation.tr("Drape & flutter") },
                 { value: "paper", title: Translation.tr("Paper"), icon: "description", shape: MaterialShape.Shape.Square,
                   summary: Translation.tr("Unfold & crumple") },
+                { value: "shred", title: Translation.tr("Shred"), icon: "content_cut", shape: MaterialShape.Shape.Slanted,
+                  summary: Translation.tr("Paper strips shred & fuse") },
                 { value: "swarm", title: Translation.tr("Swarm"), icon: "pest_control", shape: MaterialShape.Shape.Cookie12Sided,
                   summary: Translation.tr("Creatures assemble") },
                 { value: "bubble", title: Translation.tr("Bubble"), icon: "bubble_chart", shape: MaterialShape.Shape.Circle,
@@ -640,6 +652,39 @@ ColumnLayout {
         ]
     }
 
+    AppSettingsSection {
+        visible: sectionRoot.hyprimate.enable && sectionRoot.hyprimate.windowStyle === "smoke"
+        title: Translation.tr("Smoke options")
+        symbol: "air"
+
+        AppChoiceRow {
+            title: Translation.tr("Close direction")
+            symbol: "south"
+            currentValue: sectionRoot.hyprimate.smokeDirection
+            onSelected: value => sectionRoot.hyprimate.smokeDirection = value
+            options: [
+                { label: Translation.tr("Down"), value: "bottom" },
+                { label: Translation.tr("Up"), value: "top" },
+                { label: Translation.tr("Left"), value: "left" },
+                { label: Translation.tr("Right"), value: "right" },
+                { label: Translation.tr("Inside"), value: "inside" }
+            ]
+        }
+        AppChoiceRow {
+            title: Translation.tr("Open direction")
+            symbol: "north"
+            currentValue: sectionRoot.hyprimate.smokeOpenDirection
+            onSelected: value => sectionRoot.hyprimate.smokeOpenDirection = value
+            options: [
+                { label: Translation.tr("Inside"), value: "inside" },
+                { label: Translation.tr("Up"), value: "top" },
+                { label: Translation.tr("Down"), value: "bottom" },
+                { label: Translation.tr("Left"), value: "left" },
+                { label: Translation.tr("Right"), value: "right" }
+            ]
+        }
+    }
+
     WindowsTuner {
         visible: sectionRoot.hyprimate.enable && sectionRoot.hyprimate.windowStyle === "smoke"
         target: sectionRoot.hyprimate
@@ -652,6 +697,27 @@ ColumnLayout {
               hint: Translation.tr("Amount of window-tinted smoke left behind.") },
             { key: "smokeDensity", label: Translation.tr("Density"), min: 25, max: 200, factor: 100, divisor: 100, decimals: 2,
               hint: Translation.tr("Thickness of the smoke body.") }
+        ]
+    }
+
+    WindowsTuner {
+        visible: sectionRoot.hyprimate.enable && sectionRoot.hyprimate.windowStyle === "shred"
+        target: sectionRoot.hyprimate
+        fields: [
+            { key: "shredOpenDuration", label: Translation.tr("Open duration"), min: 150, max: 3000, step: 50, unit: " ms",
+              hint: Translation.tr("How long paper strips take to gather and fuse into a sheet.") },
+            { key: "shredCloseDuration", label: Translation.tr("Close duration"), min: 150, max: 3000, step: 50, unit: " ms",
+              hint: Translation.tr("How long the window takes to shred into falling strips.") },
+            { key: "shredStrips", label: Translation.tr("Strips"), min: 8, max: 64, step: 1,
+              hint: Translation.tr("Number of vertical paper strips.") },
+            { key: "shredSpread", label: Translation.tr("Spread"), max: 100, factor: 100, unit: "%",
+              hint: Translation.tr("How far strips fan apart sideways.") },
+            { key: "shredCurl", label: Translation.tr("Curl & flutter"), max: 100, factor: 100, unit: "%",
+              hint: Translation.tr("How strongly strips curl, twist, and flutter like paper.") },
+            { key: "shredShading", label: Translation.tr("Shading"), max: 100, factor: 100, unit: "%",
+              hint: Translation.tr("Lighting, cut-edge fiber bevels, and paper backing shade.") },
+            { key: "shredGravity", label: Translation.tr("Speed"), min: 20, max: 250, factor: 100, divisor: 100, decimals: 2,
+              hint: Translation.tr("Fall and gather speed multiplier.") }
         ]
     }
 

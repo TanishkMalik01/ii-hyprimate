@@ -625,9 +625,10 @@ cmd_build() {
         else
             git -C "$SRC_DIR" remote add origin "$UPSTREAM_REPO"
         fi
-        # Keep cached build/ and downloaded SDKs intact while resetting tracked files for clean patching.
+        # Keep cached build/ and downloaded SDKs intact while resetting tracked and previously-patched files.
         if git -C "$SRC_DIR" rev-parse --verify HEAD >/dev/null 2>&1; then
             git -C "$SRC_DIR" checkout -- .
+            git -C "$SRC_DIR" clean -fd -e build >/dev/null
         fi
     fi
 
