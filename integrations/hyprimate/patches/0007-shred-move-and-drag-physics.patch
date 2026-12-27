@@ -1,0 +1,818 @@
+diff --git a/config/generated/hyprland_config_generated.cpp b/config/generated/hyprland_config_generated.cpp
+index 7c15d8c..2212cbe 100644
+--- a/config/generated/hyprland_config_generated.cpp
++++ b/config/generated/hyprland_config_generated.cpp
+@@ -257,7 +257,7 @@ constexpr Registration REGISTRATIONS[]{
+     {"plugin:hyprimate:wallpaper:source_namespace", "Selects the exact background layer namespace that a wallpaper shader may use as its source. An empty string allows only the unobscured stock wallpaper.", String{&SConfigValues::m_wallpaperSourceNamespace, ""}},
+     {"plugin:hyprimate:window:enabled", "Turns window movement, opening and closing effects on or off.", Bool{&SConfigValues::m_enabled, true}},
+     {"plugin:hyprimate:window:during_workspace_switch", "Shows window effects during workspace switches. When off, windows use Hyprland's normal appearance where available until the switch ends.", Bool{&SConfigValues::m_duringWorkspaceSwitch, false}},
+-    {"plugin:hyprimate:window:style", "Chooses the window animation: `liquid` flows like water, `paper` crumples, `cloth` drapes like a curtain, `swarm` scatters into little creatures, `bubble` becomes a soap bubble, `smoke` turns to smoke, `burn` burns away like a page, `construction` has a tiny crew build the window, and `shred` slices the window into paper strips that scatter on close and gather back into a single sheet on open. Liquid, Paper, Cloth, Swarm, Bubble, Smoke, Burn, Construction and Shred use their bundled packages. If a package is unavailable, denied, or faults, ordinary compositor presentation remains. Bubble has no bundled effect for resizing alone; Shred handles opening and closing.", String{&SConfigValues::m_style, "liquid", {CHOICES_17, false}}},
++    {"plugin:hyprimate:window:style", "Chooses the window animation: `liquid` flows like water, `paper` crumples, `cloth` drapes like a curtain, `swarm` scatters into little creatures, `bubble` becomes a soap bubble, `smoke` turns to smoke, `burn` burns away like a page, `construction` has a tiny crew build the window, and `shred` slices the window into paper strips that scatter on close, gather back into a single sheet on open, and float apart while dragging or moving. Liquid, Paper, Cloth, Swarm, Bubble, Smoke, Burn, Construction and Shred use their bundled packages. If a package is unavailable, denied, or faults, ordinary compositor presentation remains. Bubble has no bundled effect for resizing alone; Shred handles opening, closing and moving.", String{&SConfigValues::m_style, "liquid", {CHOICES_17, false}}},
+     {"plugin:hyprimate:window:open:effect", "Replaces the built-in opening style with a custom shader effect package. Give the path to its `effect.json`; an empty string uses `window.style`.", String{&SConfigValues::m_openEffect, ""}},
+     {"plugin:hyprimate:window:close:effect", "Replaces the built-in closing style with a custom shader effect package. Give the path to its `effect.json`; an empty string uses `window.style`.", String{&SConfigValues::m_closeEffect, ""}},
+     {"plugin:hyprimate:window:open:effect_parameters", "Changes the opening shader effect using JSON text that overrides parameters declared by its package.", String{&SConfigValues::m_openEffectParameters, "{}"}},
+diff --git a/config/settings.json b/config/settings.json
+index 1831a06..7f7a55f 100644
+--- a/config/settings.json
++++ b/config/settings.json
+@@ -85,7 +85,7 @@
+   {"path":"wallpaper.source_namespace", "member":"m_wallpaperSourceNamespace", "type":"string", "default":"", "description":"Selects the exact background layer namespace that a wallpaper shader may use as its source. An empty string allows only the unobscured stock wallpaper."},
+   {"path":"window.enabled", "member":"m_enabled", "type":"boolean", "default":true, "description":"Turns window movement, opening and closing effects on or off."},
+   {"path":"window.during_workspace_switch", "member":"m_duringWorkspaceSwitch", "type":"boolean", "default":false, "description":"Shows window effects during workspace switches. When off, windows use Hyprland's normal appearance where available until the switch ends."},
+-  {"path":"window.style", "member":"m_style", "type":"string", "default":"liquid", "choices":["liquid","paper","cloth","swarm","bubble","smoke","burn","construction","shred"], "internal_choices":["shader"], "work_in_progress":["burn"], "style_options_inherit":true, "description":"Chooses the window animation: `liquid` flows like water, `paper` crumples, `cloth` drapes like a curtain, `swarm` scatters into little creatures, `bubble` becomes a soap bubble, `smoke` turns to smoke, `burn` burns away like a page, `construction` has a tiny crew build the window, and `shred` slices the window into paper strips that scatter on close and gather back into a single sheet on open. Liquid, Paper, Cloth, Swarm, Bubble, Smoke, Burn, Construction and Shred use their bundled packages. If a package is unavailable, denied, or faults, ordinary compositor presentation remains. Bubble has no bundled effect for resizing alone; Shred handles opening and closing."},
++  {"path":"window.style", "member":"m_style", "type":"string", "default":"liquid", "choices":["liquid","paper","cloth","swarm","bubble","smoke","burn","construction","shred"], "internal_choices":["shader"], "work_in_progress":["burn"], "style_options_inherit":true, "description":"Chooses the window animation: `liquid` flows like water, `paper` crumples, `cloth` drapes like a curtain, `swarm` scatters into little creatures, `bubble` becomes a soap bubble, `smoke` turns to smoke, `burn` burns away like a page, `construction` has a tiny crew build the window, and `shred` slices the window into paper strips that scatter on close, gather back into a single sheet on open, and float apart while dragging or moving. Liquid, Paper, Cloth, Swarm, Bubble, Smoke, Burn, Construction and Shred use their bundled packages. If a package is unavailable, denied, or faults, ordinary compositor presentation remains. Bubble has no bundled effect for resizing alone; Shred handles opening, closing and moving."},
+   {"path":"window.open.effect", "member":"m_openEffect", "type":"string", "default":"", "description":"Replaces the built-in opening style with a custom shader effect package. Give the path to its `effect.json`; an empty string uses `window.style`."},
+   {"path":"window.close.effect", "member":"m_closeEffect", "type":"string", "default":"", "description":"Replaces the built-in closing style with a custom shader effect package. Give the path to its `effect.json`; an empty string uses `window.style`."},
+   {"path":"window.open.effect_parameters", "member":"m_openEffectParameters", "type":"string", "default":"{}", "description":"Changes the opening shader effect using JSON text that overrides parameters declared by its package."},
+diff --git a/effects/wasm-shred/effect.json b/effects/wasm-shred/effect.json
+index 1c15ec0..5f4204f 100644
+--- a/effects/wasm-shred/effect.json
++++ b/effects/wasm-shred/effect.json
+@@ -1,11 +1,12 @@
+ {
+   "version": 2,
+-  "events": ["open", "close"],
++  "events": ["open", "close", "move"],
+   "wasm": {"path": "simulation.wasm", "abi": 1},
+   "window_lifecycle": {
+     "version": 1,
+     "drive_body": true,
+     "settle_open_fade": true,
++    "motion_trigger": "translation",
+     "close_placement": "fixed"
+   },
+   "parameters": {
+diff --git a/effects/wasm-shred/shred.frag b/effects/wasm-shred/shred.frag
+index 5bc530f..6defe82 100644
+--- a/effects/wasm-shred/shred.frag
++++ b/effects/wasm-shred/shred.frag
+@@ -40,7 +40,8 @@ void main() {
+     vec3 light = normalize(vec3(-0.32, -0.52, 0.80));
+     float tilt = clamp(1.0 - nf.z, 0.0, 1.0);
+     float ndl = max(dot(nf, light), 0.0);
+-    float litMix = clamp(shading * (0.28 + 0.95 * tilt + 0.65 * seam), 0.0, 1.0);
++    float activeShade = clamp(tilt * 3.0 + seam, 0.0, 1.0);
++    float litMix = clamp(shading * (0.28 * activeShade + 0.95 * tilt + 0.65 * seam), 0.0, 1.0);
+     float diffuse = mix(1.0, 0.62 + 0.52 * ndl, litMix);
+     float spec = pow(max(dot(reflect(-light, nf), vec3(0.0, 0.0, 1.0)), 0.0), 14.0)
+         * 0.14 * shading * tilt;
+diff --git a/effects/wasm-shred/simulation.cpp b/effects/wasm-shred/simulation.cpp
+index b21bd38..e2efd7b 100644
+--- a/effects/wasm-shred/simulation.cpp
++++ b/effects/wasm-shred/simulation.cpp
+@@ -11,12 +11,11 @@
+ namespace {
+ constexpr std::size_t MAX_STRIPS = 64;
+ constexpr double PI = std::numbers::pi;
++constexpr double FIXED_STEP = 1.0 / 120.0;
++constexpr double MAX_FRAME_DT = 0.05;
++constexpr double MAX_WIN_SPEED = 3200.0;
+ 
+-struct Vec3 {
+-    double x = 0.0;
+-    double y = 0.0;
+-    double z = 0.0;
+-};
++enum class Mode : std::uint8_t { Idle, Open, Close, Move };
+ 
+ struct Quat {
+     float x = 0.0f;
+@@ -41,17 +40,40 @@ struct StripTrait {
+     double delay = 0.0;        // 0..1
+     double wave_delay = 0.0;   // 0..1
+     double drift = 0.0;        // -1..1
+-    double fall_mult = 1.0;    // 0.78..1.28
++    double fall_mult = 1.0;    // 0.78..1.28 (also drag/buoyancy variance)
+     double pitch_amp = 0.0;    // rad
+     double yaw_amp = 0.0;      // rad
+     double roll_amp = 0.0;     // rad
+     double long_curl = 0.0;    // -1..1
+-    double flutter_freq = 1.0; // 0.6..1.5
++    double flutter_freq = 1.0; // 0.65..1.5
+     double phase = 0.0;        // 0..2pi
+     double z_layer = 0.0;      // -1..1
+     double alt = 1.0;          // -1 or +1
+ };
+ 
++struct StripPhys {
++    double dx = 0.0, dy = 0.0, dz = 0.0;
++    double vx = 0.0, vy = 0.0, vz = 0.0;
++    double pitch = 0.0, yaw = 0.0, roll = 0.0;
++    double wp = 0.0, wy = 0.0, wr = 0.0;
++    double curl = 0.0, vcurl = 0.0;
++    double phase = 0.0;
++};
++
++struct StripPose {
++    double dx = 0.0, dy = 0.0, dz = 0.0;
++    double pitch = 0.0, yaw = 0.0, roll = 0.0;
++    double long_curl = 0.0, cross_curl = 0.0;
++    double flutter_amp = 0.0, flutter_phase = 0.0;
++    double cut_front = 1.0, peel_px = 0.0, seam = 0.0, alpha = 1.0;
++};
++
++struct StripCarry {
++    double dx = 0.0, dy = 0.0, dz = 0.0;
++    double pitch = 0.0, yaw = 0.0, roll = 0.0;
++    double curl = 0.0;
++};
++
+ struct Config {
+     std::int32_t strips = 24;
+     double spread = 0.6;
+@@ -62,8 +84,14 @@ struct Config {
+ 
+ struct State {
+     Config cfg{};
++    Mode mode = Mode::Idle;
+     std::array<StripTrait, MAX_STRIPS> traits{};
++    std::array<StripPhys, MAX_STRIPS> phys{};
++    std::array<StripCarry, MAX_STRIPS> close_carry{};
+     std::array<StripGpu, MAX_STRIPS> gpu{};
++    std::int32_t trait_count = 0;
++    bool has_traits = false;
++    bool has_close_carry = false;
+     std::uint64_t event_seed = 0;
+     double width = 1.0;
+     double height = 1.0;
+@@ -75,7 +103,20 @@ struct State {
+     double capture_y = 0.0;
+     double duration = 0.85;
+     double elapsed = 0.0;
+-    bool is_open = false;
++    // Move/drag physics state
++    double win_vx = 0.0;
++    double win_vy = 0.0;
++    double pending_dx = 0.0;
++    double pending_dy = 0.0;
++    double pending_sample_s = 0.0;
++    double accum = 0.0;
++    double float_env = 0.0;
++    double seam_env = 0.0;
++    double idle_s = 0.0;
++    double grab_u = 0.5;
++    bool has_grab = false;
++    bool move_held = false;
++    bool movement_enabled = true;
+     bool begun = false;
+     bool complete = false;
+ };
+@@ -91,6 +132,10 @@ double smoothstep(double e0, double e1, double x) {
+     return t * t * (3.0 - (2.0 * t));
+ }
+ 
++double soft_clamp(double v, double limit) {
++    return std::clamp(v, -limit, limit);
++}
++
+ std::uint64_t splitmix64(std::uint64_t &state) {
+     std::uint64_t z = (state += 0x9e3779b97f4a7c15ULL);
+     z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ULL;
+@@ -188,10 +233,12 @@ void build_traits(std::uint64_t seed, std::int32_t count) {
+         tr.phase = rand_unit(rng) * 2.0 * PI;
+         tr.z_layer = rand_signed(rng);
+     }
++    g_state.trait_count = count;
++    g_state.has_traits = true;
+ }
+ 
+ void capture_geometry(const HyprimateWindowObservationV1 &o) {
+-    const double *cap = g_state.is_open ? o.rest_capture : o.capture;
++    const double *cap = (g_state.mode == Mode::Open) ? o.rest_capture : o.capture;
+     const double w = (std::isfinite(cap[2]) && cap[2] > 1.0) ? cap[2] : o.capture[2];
+     const double h = (std::isfinite(cap[3]) && cap[3] > 1.0) ? cap[3] : o.capture[3];
+     g_state.capture_x = std::isfinite(cap[0]) ? cap[0] : o.capture[0];
+@@ -211,6 +258,227 @@ void capture_geometry(const HyprimateWindowObservationV1 &o) {
+         g_state.screen_h = g_state.height + 640.0;
+     }
+ }
++
++void reset_phys() {
++    for (std::int32_t i = 0; i < MAX_STRIPS; ++i) {
++        auto &p = g_state.phys[i];
++        p = StripPhys{};
++        p.phase = g_state.traits[i].phase;
++    }
++    g_state.win_vx = 0.0;
++    g_state.win_vy = 0.0;
++    g_state.pending_dx = 0.0;
++    g_state.pending_dy = 0.0;
++    g_state.pending_sample_s = 0.0;
++    g_state.accum = 0.0;
++    g_state.float_env = 0.0;
++    g_state.seam_env = 0.0;
++    g_state.idle_s = 0.0;
++    g_state.has_grab = false;
++    g_state.move_held = false;
++}
++
++StripPose eval_open_strip(const StripTrait &tr, double lat, double t) {
++    StripPose s{};
++    const double W = g_state.width;
++    const double H = g_state.height;
++    const double spread = g_state.cfg.spread;
++    const double curl = g_state.cfg.curl;
++    const double gravity = g_state.cfg.gravity;
++
++    const double t_start = 0.20 * tr.wave_delay;
++    const double t_end = std::min(0.95, t_start + 0.74);
++    const double p = clamp01((t - t_start) / std::max(t_end - t_start, 0.20));
++    const double ease = 1.0 - std::pow(1.0 - p, 3.2);
++    const double inv = 1.0 - ease;
++    const double settle = std::sin(p * PI) * std::pow(inv, 1.4);
++    const double curl_scale = 0.25 + (0.75 * curl);
++
++    s.dy = H * (0.48 + (0.42 * tr.fall_mult)) * (0.55 + (0.45 * gravity)) * inv;
++    s.dx = ((lat * W * 0.75) + (tr.alt * 72.0) + (tr.drift * 78.0)) * spread *
++           std::pow(inv, 1.15);
++    s.dz = (tr.z_layer * 130.0 * inv) + (26.0 * settle * tr.alt);
++
++    s.pitch = tr.pitch_amp * 1.10 * inv * curl_scale;
++    s.yaw = tr.yaw_amp * 1.65 * inv * curl_scale;
++    s.roll = ((tr.roll_amp * 0.65) + (tr.alt * 0.22 * spread)) * inv;
++
++    s.long_curl = (24.0 + (44.0 * curl)) * tr.long_curl * inv;
++    s.cross_curl = (4.0 + (10.0 * curl)) * tr.alt * inv;
++    s.flutter_amp = (5.0 + (22.0 * curl)) * inv;
++    s.flutter_phase = tr.phase + (t * (5.0 + (2.5 * tr.flutter_freq)));
++    s.cut_front = 1.0;
++    s.seam = 1.0 - smoothstep(0.76, 0.96, t);
++    s.alpha = smoothstep(0.0, 0.14, p);
++    return s;
++}
++
++double strip_looseness(double u_mid) {
++    const double dist = g_state.has_grab
++        ? std::abs(u_mid - g_state.grab_u)
++        : (std::abs(u_mid - 0.5) * 1.4);
++    return 0.48 + (0.72 * clamp01(dist * 1.35));
++}
++
++void step_move_substep(double step_dx, double step_dy, double dt) {
++    const std::int32_t count = g_state.cfg.strips;
++    const double W = g_state.width;
++    const double H = g_state.height;
++    const double spread_s = 0.20 + (0.80 * g_state.cfg.spread);
++    const double curl_s = 0.15 + (0.85 * g_state.cfg.curl);
++    const double grav_s = 0.55 + (0.45 * g_state.cfg.gravity);
++    const double sqrt_grav = std::sqrt(grav_s);
++
++    const double tvx = soft_clamp(step_dx / dt, MAX_WIN_SPEED);
++    const double tvy = soft_clamp(step_dy / dt, MAX_WIN_SPEED);
++    const double v_blend = 1.0 - std::exp(-dt / 0.065);
++    g_state.win_vx += (tvx - g_state.win_vx) * v_blend;
++    g_state.win_vy += (tvy - g_state.win_vy) * v_blend;
++    if (std::hypot(g_state.win_vx, g_state.win_vy) < 0.5 && std::hypot(tvx, tvy) < 0.5) {
++        g_state.win_vx = 0.0;
++        g_state.win_vy = 0.0;
++    }
++
++    const double speed = std::hypot(g_state.win_vx, g_state.win_vy);
++    const double speed_n = clamp01(speed / 1400.0);
++    const bool moving = (speed > 12.0) || (std::hypot(step_dx, step_dy) > 0.2);
++    const bool held = g_state.move_held && g_state.movement_enabled;
++    const bool active = held || moving;
++
++    double float_target = 0.0;
++    double seam_target = 0.0;
++    if (g_state.movement_enabled) {
++        const double move_env = smoothstep(10.0, 260.0, speed);
++        float_target = std::max(move_env, held ? 0.62 : 0.0);
++        seam_target = std::max(float_target, held ? 0.60 : 0.0);
++    }
++
++    const double float_tau = (float_target > g_state.float_env) ? 0.08 : 0.19;
++    const double seam_tau = (seam_target > g_state.seam_env) ? 0.06 : 0.17;
++    g_state.float_env += (float_target - g_state.float_env) * (1.0 - std::exp(-dt / float_tau));
++    g_state.seam_env += (seam_target - g_state.seam_env) * (1.0 - std::exp(-dt / seam_tau));
++    if (float_target == 0.0 && g_state.float_env < 0.002) g_state.float_env = 0.0;
++    if (seam_target == 0.0 && g_state.seam_env < 0.002) g_state.seam_env = 0.0;
++
++    const double max_off_x = std::min((W * 0.65) + 160.0, 420.0);
++    const double max_off_y = std::min((H * 0.65) + 160.0, 420.0);
++    const double max_off_z = 160.0;
++
++    double max_pos = 0.0;
++    double max_vel = 0.0;
++    double max_ang = 0.0;
++    double max_curl = 0.0;
++
++    for (std::int32_t i = 0; i < count; ++i) {
++        const auto &tr = g_state.traits[i];
++        auto &p = g_state.phys[i];
++        const double u_mid = 0.5 * (tr.u0 + tr.u1);
++        const double lat = u_mid - 0.5;
++        const double loose = strip_looseness(u_mid);
++        const double mass_var = 0.65 + (0.55 * (tr.fall_mult - 0.78)); // ~0.65..0.93
++
++        // Direct trailing lag so strips immediately peel behind fast drags in local coords.
++        if (g_state.movement_enabled && (step_dx != 0.0 || step_dy != 0.0)) {
++            const double lag_gain = (0.06 + (0.10 * loose)) * mass_var * spread_s;
++            p.dx = soft_clamp(p.dx - (step_dx * lag_gain), max_off_x);
++            p.dy = soft_clamp(p.dy - (step_dy * lag_gain), max_off_y);
++        }
++
++        // Advance per-strip floating phase faster when airspeed increases.
++        p.phase += dt * (3.2 + (2.8 * tr.flutter_freq) + (6.5 * speed_n));
++
++        // Floating equilibrium: lifted hover, lateral fan, depth layers, and slipstream lag.
++        const double env = g_state.float_env;
++        const double bob_y = std::sin(p.phase * 0.95) * (12.0 + (20.0 * curl_s)) * env * loose;
++        const double sway_x = std::cos(p.phase * 0.72) * (6.0 + (10.0 * spread_s)) * env * loose;
++        const double hover_y = (-6.0 - (18.0 * (tr.fall_mult - 0.78))) * env * loose *
++                               (0.65 + (0.35 * spread_s));
++        const double fan_x = ((lat * W * 0.14) + (tr.alt * 14.0) + (tr.drift * 18.0)) * spread_s *
++                             env * (0.65 + (0.35 * loose));
++        const double vertical_fan =
++            lat * std::min(std::abs(g_state.win_vy) * 0.08, 90.0) * spread_s;
++        const double drag_lag_x = -(g_state.win_vx * 0.085) * loose * mass_var * spread_s;
++        const double drag_lag_y = -(g_state.win_vy * 0.085) * loose * mass_var * spread_s;
++
++        const double tx = soft_clamp(fan_x + vertical_fan + sway_x + drag_lag_x, max_off_x);
++        const double ty = soft_clamp(hover_y + bob_y + drag_lag_y, max_off_y);
++        const double tz = soft_clamp(
++            ((tr.z_layer * 52.0) + (tr.alt * 20.0 * std::sin(p.phase * 0.80))) * spread_s * env *
++                (0.70 + (0.30 * loose)),
++            max_off_z);
++
++        const double omega = active
++            ? (7.2 - (1.8 * clamp01(loose - 0.45))) * sqrt_grav
++            : (10.5 - (1.2 * clamp01(loose - 0.45))) * sqrt_grav;
++        const double zeta = active ? 0.58 : 0.78;
++        const double k = omega * omega;
++        const double c = 2.0 * zeta * omega;
++
++        // Semi-implicit Euler spring-damper for floating translation.
++        p.vx += ((k * (tx - p.dx)) - (c * p.vx)) * dt;
++        p.vy += ((k * (ty - p.dy)) - (c * p.vy)) * dt;
++        p.vz += ((k * (tz - p.dz)) - (c * p.vz)) * dt;
++        p.dx = soft_clamp(p.dx + (p.vx * dt), max_off_x);
++        p.dy = soft_clamp(p.dy + (p.vy * dt), max_off_y);
++        p.dz = soft_clamp(p.dz + (p.vz * dt), max_off_z);
++
++        // 3D tilt responding to airspeed and floating buoyancy.
++        const double t_pitch = soft_clamp(
++            (((-g_state.win_vy / 1500.0) * 0.68) + (std::sin(p.phase * 1.1) * 0.16 * env) +
++                (tr.pitch_amp * 0.22 * env)) *
++                curl_s * loose,
++            0.95);
++        const double t_yaw = soft_clamp(
++            (((g_state.win_vx / 1400.0) * 0.45) + (tr.yaw_amp * 0.36 * env) +
++                (std::cos(p.phase * 0.85) * 0.18 * env)) *
++                curl_s * loose,
++            1.05);
++        const double t_roll = soft_clamp(
++            (((-g_state.win_vx / 1600.0) * 0.38) + (((lat * 0.22) + (tr.roll_amp * 0.25)) * env) +
++                (tr.alt * 0.08 * spread_s * env)) *
++                (0.4 + (0.6 * curl_s)) * loose,
++            0.95);
++
++        const double ang_omega = (active ? 8.2 : 11.2) * sqrt_grav;
++        const double ang_k = ang_omega * ang_omega;
++        const double ang_c = 2.0 * (active ? 0.56 : 0.78) * ang_omega;
++
++        p.wp += ((ang_k * (t_pitch - p.pitch)) - (ang_c * p.wp)) * dt;
++        p.wy += ((ang_k * (t_yaw - p.yaw)) - (ang_c * p.wy)) * dt;
++        p.wr += ((ang_k * (t_roll - p.roll)) - (ang_c * p.wr)) * dt;
++        p.pitch = soft_clamp(p.pitch + (p.wp * dt), 1.25);
++        p.yaw = soft_clamp(p.yaw + (p.wy * dt), 1.35);
++        p.roll = soft_clamp(p.roll + (p.wr * dt), 1.25);
++
++        // Longitudinal curl spring.
++        const double t_curl = (12.0 + (34.0 * curl_s)) * tr.long_curl * env *
++                              (0.55 + (0.45 * speed_n) + (0.25 * std::sin(p.phase * 0.6)));
++        const double curl_omega = (active ? 7.8 : 10.8) * sqrt_grav;
++        const double curl_k = curl_omega * curl_omega;
++        const double curl_c = 2.0 * (active ? 0.60 : 0.80) * curl_omega;
++        p.vcurl += ((curl_k * (t_curl - p.curl)) - (curl_c * p.vcurl)) * dt;
++        p.curl = soft_clamp(p.curl + (p.vcurl * dt), 95.0);
++
++        max_pos = std::max(max_pos, std::hypot(p.dx, p.dy, p.dz * 0.5));
++        max_vel = std::max(max_vel, std::hypot(p.vx, p.vy, p.vz * 0.5));
++        max_ang = std::max({max_ang, std::abs(p.pitch), std::abs(p.yaw), std::abs(p.roll)});
++        max_curl = std::max(max_curl, std::abs(p.curl));
++    }
++
++    if (!active) {
++        g_state.idle_s += dt;
++        const bool settled = g_state.idle_s > 0.12 && g_state.float_env < 0.015 &&
++                             g_state.seam_env < 0.015 && max_pos < 0.60 && max_vel < 4.5 &&
++                             max_ang < 0.012 && max_curl < 0.45;
++        if (settled || g_state.idle_s > 1.50) {
++            g_state.complete = true;
++            g_state.float_env = 0.0;
++            g_state.seam_env = 0.0;
++        }
++    } else {
++        g_state.idle_s = 0.0;
++    }
++}
+ } // namespace
+ 
+ extern "C" HYPRIMATE_ENTRY("begin") std::int32_t begin() {
+@@ -223,19 +491,140 @@ extern "C" HYPRIMATE_ENTRY("observe") std::int32_t observe() {
+     if (hyprimate_window_observation(&o) != 0) return -1;
+ 
+     const bool entry = (o.flags & HYPRIMATE_WINDOW_EVENT_ENTRY) != 0;
++    const bool movement_enabled = (o.flags & HYPRIMATE_WINDOW_MOVEMENT_ENABLED) != 0;
++    const bool workspace_moving = (o.flags & HYPRIMATE_WINDOW_WORKSPACE_MOVING) != 0;
++    const bool is_move_event = (o.event == HYPRIMATE_MOVE);
++    const bool is_open_event = (o.event == HYPRIMATE_OPEN);
++
+     if (entry || !g_state.begun) {
++        const Mode prev_mode = g_state.mode;
++        const bool prev_complete = g_state.complete;
++        const std::int32_t prev_count = g_state.trait_count;
++        const double prev_open_t = (g_state.duration > 0.01)
++            ? clamp01(g_state.elapsed / g_state.duration)
++            : 1.0;
++
+         if (!read_config(g_state.cfg)) return -1;
+-        g_state.is_open = (o.event == HYPRIMATE_OPEN);
+         g_state.event_seed = o.event_seed ? o.event_seed : o.acquisition_seed;
+-        g_state.elapsed = 0.0;
+         g_state.complete = false;
+-        g_state.duration = (std::isfinite(o.requested_duration_s) && o.requested_duration_s > 0.01)
+-            ? o.requested_duration_s
+-            : (g_state.is_open ? 0.75 : 0.90);
+-        capture_geometry(o);
+-        build_traits(g_state.event_seed, g_state.cfg.strips);
++        g_state.has_close_carry = false;
++
++        if (is_move_event) {
++            g_state.mode = Mode::Move;
++            capture_geometry(o);
++            const bool keep_open_traits = (prev_mode == Mode::Open) && !prev_complete &&
++                                          g_state.has_traits &&
++                                          (prev_count == g_state.cfg.strips);
++            if (!keep_open_traits) {
++                build_traits(g_state.event_seed, g_state.cfg.strips);
++                reset_phys();
++            } else {
++                reset_phys();
++                for (std::int32_t i = 0; i < g_state.cfg.strips; ++i) {
++                    const auto &tr = g_state.traits[i];
++                    const double lat = 0.5 * (tr.u0 + tr.u1) - 0.5;
++                    const StripPose s = eval_open_strip(tr, lat, prev_open_t);
++                    auto &p = g_state.phys[i];
++                    p.dx = s.dx;
++                    p.dy = s.dy;
++                    p.dz = s.dz;
++                    p.pitch = s.pitch;
++                    p.yaw = s.yaw;
++                    p.roll = s.roll;
++                    p.curl = s.long_curl;
++                    p.phase = s.flutter_phase;
++                }
++                g_state.float_env = 1.0 - smoothstep(0.65, 1.0, prev_open_t);
++                g_state.seam_env = 1.0 - smoothstep(0.76, 0.96, prev_open_t);
++            }
++        } else {
++            const bool from_active_move = (prev_mode == Mode::Move) && !prev_complete &&
++                                          !is_open_event && g_state.has_traits &&
++                                          (prev_count == g_state.cfg.strips);
++            g_state.mode = is_open_event ? Mode::Open : Mode::Close;
++            g_state.elapsed = 0.0;
++            g_state.duration = (std::isfinite(o.requested_duration_s) && o.requested_duration_s > 0.01)
++                ? o.requested_duration_s
++                : (is_open_event ? 0.75 : 0.90);
++            capture_geometry(o);
++            if (from_active_move) {
++                for (std::int32_t i = 0; i < g_state.cfg.strips; ++i) {
++                    const auto &p = g_state.phys[i];
++                    g_state.close_carry[i] = {p.dx, p.dy, p.dz, p.pitch, p.yaw, p.roll, p.curl};
++                }
++                g_state.has_close_carry = true;
++            } else {
++                build_traits(g_state.event_seed, g_state.cfg.strips);
++            }
++            reset_phys();
++        }
+         g_state.begun = true;
+-    } else {
++    }
++
++    if (g_state.mode == Mode::Move) {
++        capture_geometry(o);
++        g_state.movement_enabled = movement_enabled && !workspace_moving;
++        g_state.move_held = g_state.movement_enabled && ((o.flags & HYPRIMATE_WINDOW_MOVE_HELD) != 0);
++        if (g_state.move_held && (o.flags & HYPRIMATE_WINDOW_POINTER_VALID)) {
++            double cur[2]{};
++            if (hyprimate_window_local_cursor(&o, cur)) {
++                g_state.grab_u = std::clamp(cur[0] / std::max(g_state.width, 1.0), -0.25, 1.25);
++                g_state.has_grab = true;
++            }
++        }
++        if (g_state.movement_enabled && (o.motion_flags & HYPRIMATE_WINDOW_MOTION_SAMPLE) &&
++            (o.motion_flags & HYPRIMATE_WINDOW_TRANSLATED)) {
++            double mdx = o.motion_capture[0] - o.motion_from_capture[0];
++            double mdy = o.motion_capture[1] - o.motion_from_capture[1];
++            if (std::isfinite(mdx) && std::isfinite(mdy)) {
++                const double dist = std::hypot(mdx, mdy);
++                if (dist > 400.0) {
++                    const double s = 400.0 / dist;
++                    mdx *= s;
++                    mdy *= s;
++                }
++                g_state.pending_dx += mdx;
++                g_state.pending_dy += mdy;
++                if (std::isfinite(o.sample_s) && o.sample_s > 0.0) {
++                    g_state.pending_sample_s += std::min(o.sample_s, 0.1);
++                }
++            }
++        }
++
++        const double dt_in = (!entry && std::isfinite(o.delta_s) && o.delta_s > 0.0)
++            ? std::min(o.delta_s, MAX_FRAME_DT)
++            : 0.0;
++        if (dt_in > 0.0) {
++            g_state.accum += dt_in;
++            while (g_state.accum + 1e-10 >= FIXED_STEP && !g_state.complete) {
++                const double frac = std::min(FIXED_STEP / g_state.accum, 1.0);
++                const double step_dx = g_state.pending_dx * frac;
++                const double step_dy = g_state.pending_dy * frac;
++                g_state.pending_dx -= step_dx;
++                g_state.pending_dy -= step_dy;
++                if (std::hypot(g_state.pending_dx, g_state.pending_dy) < 1e-6) {
++                    g_state.pending_dx = 0.0;
++                    g_state.pending_dy = 0.0;
++                }
++                g_state.accum = std::max(0.0, g_state.accum - FIXED_STEP);
++                step_move_substep(step_dx, step_dy, FIXED_STEP);
++            }
++            g_state.pending_sample_s = 0.0;
++        } else if (entry && g_state.movement_enabled) {
++            // Seed motion immediately on entry frame so drags respond without a 1-frame dead zone.
++            const double sample_dt = (g_state.pending_sample_s > 1e-4)
++                ? std::clamp(g_state.pending_sample_s, FIXED_STEP, 0.05)
++                : (1.0 / 60.0);
++            if (std::hypot(g_state.pending_dx, g_state.pending_dy) > 0.0 || g_state.move_held) {
++                const double step_dx = g_state.pending_dx;
++                const double step_dy = g_state.pending_dy;
++                g_state.pending_dx = 0.0;
++                g_state.pending_dy = 0.0;
++                g_state.pending_sample_s = 0.0;
++                step_move_substep(step_dx, step_dy, sample_dt);
++            }
++        }
++    } else if (!entry) {
+         if (std::isfinite(o.delta_s) && o.delta_s > 0.0) {
+             g_state.elapsed += std::min(o.delta_s, 0.1);
+         }
+@@ -246,7 +635,7 @@ extern "C" HYPRIMATE_ENTRY("observe") std::int32_t observe() {
+ 
+     HyprimateWindowStepResultV1 result{};
+     result.status = g_state.complete ? HYPRIMATE_WINDOW_COMPLETE : HYPRIMATE_WINDOW_DRAW;
+-    if (result.status == HYPRIMATE_WINDOW_DRAW && entry && g_state.is_open) {
++    if (result.status == HYPRIMATE_WINDOW_DRAW && entry && g_state.mode == Mode::Open) {
+         result.action = HYPRIMATE_WINDOW_DRIVE;
+         std::copy(std::begin(o.goal_body), std::end(o.goal_body), result.body);
+     }
+@@ -260,7 +649,9 @@ extern "C" HYPRIMATE_ENTRY("project") std::int32_t project() {
+     const std::int32_t count = g_state.cfg.strips;
+     const double W = g_state.width;
+     const double H = g_state.height;
+-    const double t = clamp01(g_state.elapsed / std::max(g_state.duration, 0.01));
++    const double t = (g_state.mode == Mode::Move)
++        ? g_state.float_env
++        : clamp01(g_state.elapsed / std::max(g_state.duration, 0.01));
+     const double spread = g_state.cfg.spread;
+     const double curl = g_state.cfg.curl;
+     const double shading = g_state.cfg.shading;
+@@ -268,6 +659,8 @@ extern "C" HYPRIMATE_ENTRY("project") std::int32_t project() {
+     const double bottom_reach =
+         std::max((g_state.screen_y + g_state.screen_h) - g_state.capture_y, H) + (H * 0.45);
+     const double persp = std::max(std::max(W, H) * 1.45, 900.0);
++    const double speed_n = clamp01(std::hypot(g_state.win_vx, g_state.win_vy) / 1400.0);
++    const double curl_s = 0.15 + (0.85 * curl);
+ 
+     double raw_min_x = 0.0;
+     double raw_min_y = 0.0;
+@@ -281,87 +674,83 @@ extern "C" HYPRIMATE_ENTRY("project") std::int32_t project() {
+         const double sw = std::max(x1 - x0, 1.0);
+         const double rest_cx = 0.5 * (x0 + x1);
+         const double rest_cy = 0.5 * H;
+-        const double lat = (rest_cx / W) - 0.5; // -0.5..+0.5
+-
+-        double dx = 0.0;
+-        double dy = 0.0;
+-        double dz = 0.0;
+-        double pitch = 0.0;
+-        double yaw = 0.0;
+-        double roll = 0.0;
+-        double long_curl = 0.0;
+-        double cross_curl = 0.0;
+-        double flutter_amp = 0.0;
+-        double flutter_phase = 0.0;
+-        double cut_front = 1.0;
+-        double peel_px = 0.0;
+-        double seam = 0.0;
+-        double alpha = 1.0;
+-
+-        if (!g_state.is_open) {
++        const double u_mid = rest_cx / W;
++        const double lat = u_mid - 0.5; // -0.5..+0.5
++
++        StripPose s{};
++        if (g_state.mode == Mode::Close) {
+             // CLOSE: slice upward from bottom, peel apart & curl, then drop and tumble away.
+             const double cut_start = 0.06 * tr.delay;
+             const double cut_end = cut_start + 0.30;
+-            cut_front = smoothstep(cut_start, cut_end, t);
++            s.cut_front = smoothstep(cut_start, cut_end, t);
+             const double fall_start = cut_start + 0.14;
+             const double u_fall = clamp01((t - fall_start) / std::max(1.0 - fall_start, 0.25));
+             const double detach = smoothstep(0.0, 0.22, u_fall);
+             const double curl_scale = 0.25 + (0.75 * curl);
+ 
+-            peel_px = tr.alt * (10.0 + (22.0 * spread)) * std::sin(cut_front * PI) * (1.0 - detach);
+-            dy = bottom_reach * (0.20 * u_fall + 0.80 * u_fall * u_fall) * (0.55 + 0.45 * gravity) *
+-                 tr.fall_mult;
+-            dx = ((lat * W * 0.52) + (tr.alt * 50.0) + (tr.drift * 65.0)) * spread *
+-                 std::pow(u_fall, 1.15);
+-            dz = ((tr.z_layer * 95.0) + (tr.alt * 42.0 * std::sin(u_fall * PI))) *
+-                 (0.35 + (0.65 * spread)) * smoothstep(0.0, 0.25, u_fall);
+-
+-            pitch = ((tr.pitch_amp * 1.45 * u_fall) +
+-                        (0.24 * std::sin((u_fall * 7.5) + tr.phase))) *
++            s.peel_px = tr.alt * (10.0 + (22.0 * spread)) * std::sin(s.cut_front * PI) *
++                        (1.0 - detach);
++            s.dy = bottom_reach * (0.20 * u_fall + 0.80 * u_fall * u_fall) *
++                   (0.55 + 0.45 * gravity) * tr.fall_mult;
++            s.dx = ((lat * W * 0.52) + (tr.alt * 50.0) + (tr.drift * 65.0)) * spread *
++                   std::pow(u_fall, 1.15);
++            s.dz = ((tr.z_layer * 95.0) + (tr.alt * 42.0 * std::sin(u_fall * PI))) *
++                   (0.35 + (0.65 * spread)) * smoothstep(0.0, 0.25, u_fall);
++
++            s.pitch = ((tr.pitch_amp * 1.45 * u_fall) +
++                          (0.24 * std::sin((u_fall * 7.5) + tr.phase))) *
++                      curl_scale * detach;
++            s.yaw = ((tr.yaw_amp * 1.95 * u_fall) +
++                        (0.32 * std::cos((u_fall * 6.0) + tr.phase))) *
+                     curl_scale * detach;
+-            yaw = ((tr.yaw_amp * 1.95 * u_fall) +
+-                      (0.32 * std::cos((u_fall * 6.0) + tr.phase))) *
+-                  curl_scale * detach;
+-            roll = ((tr.roll_amp * 0.75 * u_fall) + (tr.alt * 0.18 * spread * u_fall)) * detach;
+-
+-            const double bend_env = std::max(cut_front * 0.55, u_fall);
+-            long_curl = (26.0 + (48.0 * curl)) * tr.long_curl * bend_env;
+-            cross_curl = (4.0 + (10.0 * curl)) * tr.alt * bend_env;
+-            flutter_amp = (5.0 + (25.0 * curl)) * ((0.35 * cut_front) + (0.65 * u_fall));
+-            flutter_phase = tr.phase + (t * (4.5 + (3.0 * tr.flutter_freq)));
+-            seam = 1.0;
+-            alpha = 1.0 - smoothstep(0.84, 1.0, u_fall);
+-        } else {
++            s.roll = ((tr.roll_amp * 0.75 * u_fall) + (tr.alt * 0.18 * spread * u_fall)) * detach;
++
++            const double bend_env = std::max(s.cut_front * 0.55, u_fall);
++            s.long_curl = (26.0 + (48.0 * curl)) * tr.long_curl * bend_env;
++            s.cross_curl = (4.0 + (10.0 * curl)) * tr.alt * bend_env;
++            s.flutter_amp = (5.0 + (25.0 * curl)) * ((0.35 * s.cut_front) + (0.65 * u_fall));
++            s.flutter_phase = tr.phase + (t * (4.5 + (3.0 * tr.flutter_freq)));
++            s.seam = 1.0;
++            s.alpha = 1.0 - smoothstep(0.84, 1.0, u_fall);
++
++            if (g_state.has_close_carry) {
++                const double carry = 1.0 - smoothstep(0.0, 0.28, t);
++                const auto &c = g_state.close_carry[i];
++                s.dx += c.dx * carry;
++                s.dy += c.dy * carry;
++                s.dz += c.dz * carry;
++                s.pitch += c.pitch * carry;
++                s.yaw += c.yaw * carry;
++                s.roll += c.roll * carry;
++                s.long_curl += c.curl * carry;
++            }
++        } else if (g_state.mode == Mode::Open) {
+             // OPEN: scattered paper strips rise, gather, unwind, and fuse into a flat sheet.
+-            const double t_start = 0.20 * tr.wave_delay;
+-            const double t_end = std::min(0.95, t_start + 0.74);
+-            const double p = clamp01((t - t_start) / std::max(t_end - t_start, 0.20));
+-            const double ease = 1.0 - std::pow(1.0 - p, 3.2);
+-            const double inv = 1.0 - ease;
+-            const double settle = std::sin(p * PI) * std::pow(inv, 1.4);
+-            const double curl_scale = 0.25 + (0.75 * curl);
+-
+-            dy = H * (0.48 + (0.42 * tr.fall_mult)) * (0.55 + (0.45 * gravity)) * inv;
+-            dx = ((lat * W * 0.75) + (tr.alt * 72.0) + (tr.drift * 78.0)) * spread *
+-                 std::pow(inv, 1.15);
+-            dz = (tr.z_layer * 130.0 * inv) + (26.0 * settle * tr.alt);
+-
+-            pitch = tr.pitch_amp * 1.10 * inv * curl_scale;
+-            yaw = tr.yaw_amp * 1.65 * inv * curl_scale;
+-            roll = ((tr.roll_amp * 0.65) + (tr.alt * 0.22 * spread)) * inv;
+-
+-            long_curl = (24.0 + (44.0 * curl)) * tr.long_curl * inv;
+-            cross_curl = (4.0 + (10.0 * curl)) * tr.alt * inv;
+-            flutter_amp = (5.0 + (22.0 * curl)) * inv;
+-            flutter_phase = tr.phase + (t * (5.0 + (2.5 * tr.flutter_freq)));
+-            cut_front = 1.0;
+-            seam = 1.0 - smoothstep(0.76, 0.96, t);
+-            alpha = smoothstep(0.0, 0.14, p);
++            s = eval_open_strip(tr, lat, t);
++        } else {
++            // MOVE / DRAG: strips peel apart and float independently through the air stream.
++            const auto &p = g_state.phys[i];
++            const double loose = strip_looseness(u_mid);
++            s.dx = p.dx;
++            s.dy = p.dy;
++            s.dz = p.dz;
++            s.pitch = p.pitch;
++            s.yaw = p.yaw;
++            s.roll = p.roll;
++            s.long_curl = p.curl;
++            s.cross_curl = p.curl * 0.20 * tr.alt;
++            s.flutter_amp =
++                (4.0 + (18.0 * curl_s)) * g_state.float_env * (0.50 + (0.50 * speed_n)) * loose;
++            s.flutter_phase = p.phase;
++            s.cut_front = 1.0;
++            s.peel_px = 0.0;
++            s.seam = g_state.seam_env;
++            s.alpha = 1.0;
+         }
+ 
+-        const double cx = rest_cx + dx;
+-        const double cy = rest_cy + dy;
+-        const Quat q = quat_from_euler(pitch, yaw, roll);
++        const double cx = rest_cx + s.dx;
++        const double cy = rest_cy + s.dy;
++        const Quat q = quat_from_euler(s.pitch, s.yaw, s.roll);
+ 
+         auto &out = g_state.gpu[i];
+         out.box[0] = float(x0);
+@@ -370,19 +759,19 @@ extern "C" HYPRIMATE_ENTRY("project") std::int32_t project() {
+         out.box[3] = float(H);
+         out.place[0] = float(cx);
+         out.place[1] = float(cy);
+-        out.place[2] = float(dz);
+-        out.place[3] = float(alpha);
++        out.place[2] = float(s.dz);
++        out.place[3] = float(s.alpha);
+         out.quat[0] = q.x;
+         out.quat[1] = q.y;
+         out.quat[2] = q.z;
+         out.quat[3] = q.w;
+-        out.bend[0] = float(long_curl);
+-        out.bend[1] = float(cross_curl);
+-        out.bend[2] = float(flutter_amp);
+-        out.bend[3] = float(flutter_phase);
+-        out.cut[0] = float(cut_front);
+-        out.cut[1] = float(peel_px);
+-        out.cut[2] = float(seam);
++        out.bend[0] = float(s.long_curl);
++        out.bend[1] = float(s.cross_curl);
++        out.bend[2] = float(s.flutter_amp);
++        out.bend[3] = float(s.flutter_phase);
++        out.cut[0] = float(s.cut_front);
++        out.cut[1] = float(s.peel_px);
++        out.cut[2] = float(s.seam);
+         out.cut[3] = float(shading);
+         out.meta[0] = (i == 0) ? 0.0f : 1.0f;
+         out.meta[1] = (i == count - 1) ? 0.0f : 1.0f;
+@@ -390,9 +779,9 @@ extern "C" HYPRIMATE_ENTRY("project") std::int32_t project() {
+         out.meta[3] = float(H);
+ 
+         // Project conservative strip bounds (accounting for perspective and curl).
+-        const double w_scale = 1.0 / std::max((persp - dz) / persp, 0.25);
+-        const double half_diag = 0.55 * std::hypot(sw + std::abs(peel_px), H) +
+-            std::abs(long_curl) + std::abs(flutter_amp) + 32.0;
++        const double w_scale = 1.0 / std::max((persp - s.dz) / persp, 0.25);
++        const double half_diag = 0.55 * std::hypot(sw + std::abs(s.peel_px), H) +
++            std::abs(s.long_curl) + std::abs(s.flutter_amp) + 32.0;
+         const double sx = (0.5 * W) + ((cx - (0.5 * W)) * w_scale);
+         const double sy = (0.5 * H) + ((cy - (0.5 * H)) * w_scale);
+         raw_min_x = std::min(raw_min_x, sx - (half_diag * w_scale));
+@@ -405,12 +794,13 @@ extern "C" HYPRIMATE_ENTRY("project") std::int32_t project() {
+     std::sort(g_state.gpu.begin(), g_state.gpu.begin() + count,
+         [](const StripGpu &a, const StripGpu &b) { return a.place[2] < b.place[2]; });
+ 
++    const double pad_scr = (g_state.mode == Mode::Move) ? 240.0 : 180.0;
+     const double scr_rel_x = g_state.screen_x - g_state.capture_x;
+     const double scr_rel_y = g_state.screen_y - g_state.capture_y;
+-    const double min_x = std::min(0.0, std::max(scr_rel_x - 180.0, raw_min_x));
+-    const double min_y = std::min(0.0, std::max(scr_rel_y - 180.0, raw_min_y));
+-    const double max_x = std::max(W, std::min(scr_rel_x + g_state.screen_w + 180.0, raw_max_x));
+-    const double max_y = std::max(H, std::min(scr_rel_y + g_state.screen_h + 180.0, raw_max_y));
++    const double min_x = std::min(0.0, std::max(scr_rel_x - pad_scr, raw_min_x));
++    const double min_y = std::min(0.0, std::max(scr_rel_y - pad_scr, raw_min_y));
++    const double max_x = std::max(W, std::min(scr_rel_x + g_state.screen_w + pad_scr, raw_max_x));
++    const double max_y = std::max(H, std::min(scr_rel_y + g_state.screen_h + pad_scr, raw_max_y));
+ 
+     HyprimateWindowPoseResultV1 pose{};
+     pose.bounds[0] = min_x;
+diff --git a/src/shader/BackendSelection.hpp b/src/shader/BackendSelection.hpp
+index 790445e..4b7406f 100644
+--- a/src/shader/BackendSelection.hpp
++++ b/src/shader/BackendSelection.hpp
+@@ -59,9 +59,7 @@ namespace hyprimate::backend {
+             case Style::Smoke:
+                 return "bundled:wasm-smoke";
+             case Style::Shred:
+-                return (which == Case::Open || which == Case::Close)
+-                           ? std::optional{"bundled:wasm-shred"}
+-                           : std::nullopt;
++                return which == Case::Resize ? std::nullopt : std::optional{"bundled:wasm-shred"};
+             case Style::Swarm:
+             case Style::Shader:
+                 // Swarm is package-backed already and Shader is the package route itself.

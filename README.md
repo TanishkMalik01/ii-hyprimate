@@ -49,6 +49,7 @@
 - `0004-ignore-gl-errors-queued-by-others.patch` — clear GL errors queued by the compositor or other plugins on entry via `gl_enter` (contributed by P3DROVFX).
 - `0005-smoke-cursor-drop-and-direction.patch` — starts closing **Smoke** on the cursor's side and honours explicit smoke open/close direction (`bottom`/Down, `top`/Up, `left`, `right`, `inside`) for both head routing and fluid buoyancy/drift.
 - `0006-add-shred-window-effect.patch` — adds the **Shred** (`bundled:wasm-shred`) window style that slices closing windows into curling vertical paper strips and reassembles them into a single sheet on open.
+- `0007-shred-move-and-drag-physics.patch` — adds spring-damper **Move/Drag** physics to **Shred** so dragged and moved windows separate into floating, grab-anchored paper strips that flutter and fuse back into a flat sheet at rest.
 
 ## Styles
 
