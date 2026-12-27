@@ -65,6 +65,11 @@ function evaluateLua(hyprimate, pluginMode = 'registered') {
             print('planet_layout=' .. tostring(captured.workspace.options.planet_hop.planet_layout))
             print('planet_window=' .. tostring(captured.workspace.options.planet_hop.window_mode))
             print('cube_tilt=' .. tostring(captured.workspace.options.cube.solid.cube_tilt))
+            print('page_variant=' .. tostring(captured.workspace.options.page.variant))
+            print('page_duration=' .. tostring(captured.workspace.options.page.duration))
+            print('page_curl=' .. tostring(captured.workspace.options.page.curl))
+            print('page_shadow=' .. tostring(captured.workspace.options.page.shadow))
+            print('page_tilt=' .. tostring(captured.workspace.options.page.tilt))
         end
     `], { input: script, encoding: 'utf8' });
 
@@ -110,6 +115,11 @@ test('default configuration is opt-in disabled with snappy swarm defaults', () =
     assert.equal(out.ws_style, 'rotation');
     assert.equal(out.planet_layout, 'focused');
     assert.equal(out.planet_window, 'surface');
+    assert.equal(out.page_variant, 'curl');
+    assert.equal(out.page_duration, 650);
+    assert.equal(out.page_curl, 0.55);
+    assert.equal(out.page_shadow, 0.65);
+    assert.equal(out.page_tilt, 0.25);
 });
 
 test('explicit opt-in enables open/close only and keeps movement/workspace off', () => {
@@ -178,6 +188,11 @@ test('invalid inputs are clamped and sanitized against Lua injection', () => {
         shredGravity: 9,
         swarmCount: 9999,
         cubeTilt: -99,
+        pageVariant: 'fold"); os.exit(1)',
+        pageDuration: 10,
+        pageCurl: 2,
+        pageShadow: -1,
+        pageTilt: 5,
         planetLayout: 'focused',
         planetWindowMode: 'floating',
     }, true);
@@ -200,12 +215,17 @@ test('invalid inputs are clamped and sanitized against Lua injection', () => {
     assert.equal(out.shred_gravity, 2.5);
     assert.equal(out.swarm_count, 400);
     assert.equal(out.cube_tilt, -20);
+    assert.equal(out.page_variant, 'curl');
+    assert.equal(out.page_duration, 100);
+    assert.equal(out.page_curl, 1);
+    assert.equal(out.page_shadow, 0);
+    assert.equal(out.page_tilt, 1);
     assert.equal(out.planet_window, 'surface');
 });
 
 test('all window and workspace styles emit valid Lua when experimental styles are enabled', () => {
     for (const windowStyle of ['liquid', 'paper', 'cloth', 'swarm', 'bubble', 'smoke', 'burn', 'construction', 'shred']) {
-        for (const workspaceStyle of ['rotation', 'planet_hop', 'cube', 'lava']) {
+        for (const workspaceStyle of ['rotation', 'planet_hop', 'cube', 'page', 'lava']) {
             const out = evaluateLua({ enable: true, showExperimental: true, windowStyle, workspaceStyle }, true);
             assert.equal(out.win_style, windowStyle);
             assert.equal(out.ws_style, workspaceStyle);

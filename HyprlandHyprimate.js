@@ -11,12 +11,13 @@ var BURN_CLOSING_STYLES = ["curl", "consume"];
 var BURN_DEBRIS_DIRECTIONS = ["natural", "fall", "rise", "wind"];
 var CONSTRUCTION_VARIANTS = ["crew_carry", "crane", "piece_by_piece", "native"];
 
-var STABLE_WORKSPACE_STYLES = ["rotation", "cube"];
-var WORKSPACE_STYLES = ["rotation", "planet_hop", "cube", "lava"];
+var STABLE_WORKSPACE_STYLES = ["rotation", "cube", "page"];
+var WORKSPACE_STYLES = ["rotation", "planet_hop", "cube", "page", "lava"];
 var PLANET_LAYOUTS = ["focused", "monitor", "all", "solar_system"];
 var PLANET_WINDOW_MODES = ["surface", "floating", "fade"];
 var PLANET_OVERLAY_MODES = ["fade", "hud", "world"];
 var CUBE_VARIANTS = ["solid", "inside_out"];
+var PAGE_VARIANTS = ["curl", "flip"];
 var ROTATION_GAP_FILLS = ["still", "morph", "wallpaper", "background"];
 var LAVA_VARIANTS = ["crust_plates", "cooling_flow", "basalt_flow", "pahoehoe"];
 var LAVA_WINDOW_BEHAVIORS = ["melt_with_workspace", "burn_up"];
@@ -175,6 +176,12 @@ function buildConfigTable(hyprimate) {
     const cubeZoom = numberInRange(h.cubeZoom, 0.25, 0, 1, false);
     const cubeTilt = numberInRange(h.cubeTilt, 0, -20, 20, false);
 
+    const pageVariant = enumValue(h.pageVariant, PAGE_VARIANTS, "curl");
+    const pageDuration = numberInRange(h.pageDuration, 650, 100, 3000, true);
+    const pageCurl = numberInRange(h.pageCurl, 0.55, 0, 1, false);
+    const pageShadow = numberInRange(h.pageShadow, 0.65, 0, 1, false);
+    const pageTilt = numberInRange(h.pageTilt, 0.25, 0, 1, false);
+
     const rotationGapFill = enumValue(h.rotationGapFill, ROTATION_GAP_FILLS, "still");
     const rotationDuration = numberInRange(h.rotationDuration, 600, 100, 3000, true);
     const rotationGapBlur = numberInRange(h.rotationGapBlur, 0, 0, 64, false);
@@ -272,6 +279,13 @@ function buildConfigTable(hyprimate) {
                     + "duration = " + cubeDuration + ", "
                     + "solid = { cube_tilt = " + cubeTilt + ", zoom = " + cubeZoom + " }, "
                     + "inside_out = { cube_tilt = " + cubeTilt + ", zoom = " + cubeZoom + " } "
+                + "}, "
+                + "page = { "
+                    + "variant = " + quoteLua(pageVariant) + ", "
+                    + "duration = " + pageDuration + ", "
+                    + "curl = " + pageCurl + ", "
+                    + "shadow = " + pageShadow + ", "
+                    + "tilt = " + pageTilt + " "
                 + "}, "
                 + "rotation = { "
                     + "duration = " + rotationDuration + ", "

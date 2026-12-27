@@ -109,6 +109,13 @@ JsonAdapter {
     property real cubeZoom: 0.25
     property real cubeTilt: 0.0
 
+    // Page Turn
+    property string pageVariant: "curl"
+    property int pageDuration: 650
+    property real pageCurl: 0.55
+    property real pageShadow: 0.65
+    property real pageTilt: 0.25
+
     // Rotation
     property string rotationGapFill: "still"
     property int rotationDuration: 600

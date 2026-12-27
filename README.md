@@ -50,11 +50,12 @@
 - `0005-smoke-cursor-drop-and-direction.patch` — starts closing **Smoke** on the cursor's side and honours explicit smoke open/close direction (`bottom`/Down, `top`/Up, `left`, `right`, `inside`) for both head routing and fluid buoyancy/drift.
 - `0006-add-shred-window-effect.patch` — adds the **Shred** (`bundled:wasm-shred`) window style that slices closing windows into curling vertical paper strips and reassembles them into a single sheet on open.
 - `0007-shred-move-and-drag-physics.patch` — adds spring-damper **Move/Drag** physics to **Shred** so dragged and moved windows separate into floating, grab-anchored paper strips that flutter and fuse back into a flat sheet at rest.
+- `0008-add-page-turn-workspace-effect.patch` — adds the **Page** (`bundled:page`) book page-turn workspace transition inspired by Funtouch OS, with `curl` (cylindrical peel with paper backing and shadows) and `flip` (center-spine open-book flip) variants.
 
 ## Styles
 
 - **Window animations (8 stable, 1 experimental):** Liquid, Cloth, Paper, Shred, Swarm (`Spider`, `Cat`, `Bird`), Bubble, Smoke, Construction, and Burn *(Experimental / WIP)*.
-- **Workspace transitions (2 stable, 2 experimental):** Rotation, Cube, and Planet Hop / Lava *(Experimental / WIP)*.
+- **Workspace transitions (3 stable, 2 experimental):** Rotation, Cube, Page Turn, and Planet Hop / Lava *(Experimental / WIP)*.
 
 Work-in-progress styles stay hidden until **Show experimental styles** is toggled on.
 

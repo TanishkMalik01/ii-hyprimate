@@ -111,6 +111,12 @@ ColumnLayout {
         h.cubeZoom = 0.25;
         h.cubeTilt = 0.0;
 
+        h.pageVariant = "curl";
+        h.pageDuration = 650;
+        h.pageCurl = 0.55;
+        h.pageShadow = 0.65;
+        h.pageTilt = 0.25;
+
         h.rotationGapFill = "still";
         h.rotationDuration = 600;
         h.rotationGapBlur = 0.0;
@@ -825,7 +831,9 @@ ColumnLayout {
                 { value: "rotation", title: Translation.tr("Rotation"), icon: "rotate_right", shape: MaterialShape.Shape.Circle,
                   summary: Translation.tr("Wheel spin") },
                 { value: "cube", title: Translation.tr("Cube"), icon: "deployed_code", shape: MaterialShape.Shape.Square,
-                  summary: Translation.tr("3D cube or room") }
+                  summary: Translation.tr("3D cube or room") },
+                { value: "page", title: Translation.tr("Page Turn"), icon: "menu_book", shape: MaterialShape.Shape.Slanted,
+                  summary: Translation.tr("Book page flip") }
             ];
             if (sectionRoot.hyprimate.showExperimental) {
                 base.push(
@@ -957,6 +965,39 @@ ColumnLayout {
               hint: Translation.tr("Camera pullback during the middle of the turn.") },
             { key: "cubeTilt", label: Translation.tr("Tilt"), min: -20, max: 20, unit: "°",
               hint: Translation.tr("Vertical camera tilt halfway through the turn.") }
+        ]
+    }
+
+    // Page Turn options
+    AppSettingsSection {
+        visible: sectionRoot.hyprimate.workspaceEnabled && sectionRoot.hyprimate.workspaceStyle === "page"
+        title: Translation.tr("Page Turn options")
+        symbol: "menu_book"
+
+        AppChoiceRow {
+            title: Translation.tr("Turn style")
+            symbol: "auto_stories"
+            currentValue: sectionRoot.hyprimate.pageVariant
+            onSelected: value => sectionRoot.hyprimate.pageVariant = value
+            options: [
+                { label: Translation.tr("Page curl"), value: "curl" },
+                { label: Translation.tr("Book flip"), value: "flip" }
+            ]
+        }
+    }
+
+    WindowsTuner {
+        visible: sectionRoot.hyprimate.workspaceEnabled && sectionRoot.hyprimate.workspaceStyle === "page"
+        target: sectionRoot.hyprimate
+        fields: [
+            { key: "pageDuration", label: Translation.tr("Duration"), min: 100, max: 3000, unit: " ms",
+              hint: Translation.tr("Page turn duration in milliseconds.") },
+            { key: "pageCurl", label: Translation.tr("Curl / bow"), max: 100, factor: 100, unit: "%",
+              hint: Translation.tr("Roll radius in Page curl mode or flexible bend in Book flip mode.") },
+            { key: "pageShadow", label: Translation.tr("Shadow & shading"), max: 100, factor: 100, unit: "%",
+              hint: Translation.tr("Depth of the spine crease, cast shadow, and paper lighting.") },
+            { key: "pageTilt", label: Translation.tr("Lift / slant"), max: 100, factor: 100, unit: "%",
+              hint: Translation.tr("Diagonal corner peel slant in Page curl mode or perspective lift in Book flip mode.") }
         ]
     }
 
