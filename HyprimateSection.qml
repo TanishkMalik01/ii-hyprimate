@@ -470,48 +470,63 @@ ColumnLayout {
             checked: sectionRoot.hyprimate.enable
             onToggled: value => sectionRoot.hyprimate.enable = value
         }
-    }
 
-    StyleGrid {
-        visible: sectionRoot.hyprimate.enable
-        currentValue: (sectionRoot.hyprimate.mashupEnabled ?? false)
-            ? "mashup"
-            : ((!(sectionRoot.hyprimate.showExperimental ?? false) && sectionRoot.hyprimate.windowStyle === "burn")
-                ? "swarm" : sectionRoot.hyprimate.windowStyle)
-        onSelected: value => {
-            if (value === "mashup") {
-                sectionRoot.hyprimate.mashupEnabled = true;
-            } else {
-                sectionRoot.hyprimate.mashupEnabled = false;
-                sectionRoot.hyprimate.windowStyle = value;
+        RippleButton {
+            id: mashupButton
+            visible: sectionRoot.hyprimate.enable
+            Layout.fillWidth: true
+            Layout.topMargin: 4
+            implicitHeight: 46
+            buttonRadius: Appearance.rounding.full
+            readonly property bool active: sectionRoot.hyprimate.mashupEnabled ?? false
+            readonly property color colText: active ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer2
+            colBackground: active ? Appearance.colors.colPrimary : Appearance.colors.colLayer2
+            colBackgroundHover: active ? Appearance.colors.colPrimaryHover : Appearance.colors.colLayer2Hover
+            colBackgroundActive: active ? Appearance.colors.colPrimaryActive : Appearance.colors.colLayer2Active
+            colRipple: active ? Appearance.colors.colPrimaryActive : Appearance.colors.colLayer2Active
+            onClicked: sectionRoot.hyprimate.mashupEnabled = !(sectionRoot.hyprimate.mashupEnabled ?? false)
+
+            contentItem: RowLayout {
+                anchors {
+                    fill: parent
+                    leftMargin: 18
+                    rightMargin: 16
+                }
+                spacing: 12
+
+                MaterialSymbol {
+                    text: "shuffle"
+                    iconSize: 20
+                    fill: mashupButton.active ? 1 : 0
+                    color: mashupButton.colText
+                }
+
+                StyledText {
+                    text: Translation.tr("Mashup")
+                    font.family: Appearance.font.family.title
+                    font.variableAxes: Appearance.font.variableAxes.titleRounded
+                    font.pixelSize: Appearance.font.pixelSize.normal
+                    font.weight: Font.DemiBold
+                    color: mashupButton.colText
+                }
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: Translation.tr("Mix separate animations for open, close, move, and resize")
+                    font.pixelSize: Appearance.font.pixelSize.smaller
+                    color: mashupButton.colText
+                    opacity: mashupButton.active ? 0.9 : 0.72
+                    elide: Text.ElideRight
+                }
+
+                MaterialSymbol {
+                    text: mashupButton.active ? "check_circle" : "tune"
+                    iconSize: 19
+                    fill: mashupButton.active ? 1 : 0
+                    color: mashupButton.colText
+                    opacity: mashupButton.active ? 1 : 0.75
+                }
             }
-        }
-        options: {
-            const base = [
-                { value: "liquid", title: Translation.tr("Liquid"), icon: "water_drop", shape: MaterialShape.Shape.Flower,
-                  summary: Translation.tr("Viscous water flow") },
-                { value: "cloth", title: Translation.tr("Cloth"), icon: "curtains", shape: MaterialShape.Shape.Cookie7Sided,
-                  summary: Translation.tr("Drape & flutter") },
-                { value: "paper", title: Translation.tr("Paper"), icon: "description", shape: MaterialShape.Shape.Square,
-                  summary: Translation.tr("Unfold & crumple") },
-                { value: "shred", title: Translation.tr("Shred"), icon: "content_cut", shape: MaterialShape.Shape.Slanted,
-                  summary: Translation.tr("Paper strips shred & fuse") },
-                { value: "swarm", title: Translation.tr("Swarm"), icon: "pest_control", shape: MaterialShape.Shape.Cookie12Sided,
-                  summary: Translation.tr("Creatures assemble") },
-                { value: "bubble", title: Translation.tr("Bubble"), icon: "bubble_chart", shape: MaterialShape.Shape.Circle,
-                  summary: Translation.tr("Soap bubble & burst") },
-                { value: "smoke", title: Translation.tr("Smoke"), icon: "air", shape: MaterialShape.Shape.Cookie9Sided,
-                  summary: Translation.tr("Drifting wisps") },
-                { value: "construction", title: Translation.tr("Construction"), icon: "construction", shape: MaterialShape.Shape.Cookie4Sided,
-                  summary: Translation.tr("Tiny crew builds") }
-            ];
-            if (sectionRoot.hyprimate.showExperimental) {
-                base.push({ value: "burn", title: Translation.tr("Burn"), icon: "local_fire_department", shape: MaterialShape.Shape.Pill,
-                    summary: Translation.tr("Burns away (WIP)") });
-            }
-            base.push({ value: "mashup", title: Translation.tr("Mashup"), icon: "shuffle", shape: MaterialShape.Shape.SoftBurst,
-                summary: Translation.tr("Mix per action") });
-            return base;
         }
     }
 
@@ -569,7 +584,44 @@ ColumnLayout {
             visible: sectionRoot.hyprimate.enable && (sectionRoot.hyprimate.mashupEnabled ?? false)
             Layout.fillWidth: true
             materialIcon: "info"
-            text: Translation.tr("Swarm, Bubble, and Shred do not provide resize effects, so they are omitted from Resize. Tuning controls below appear once for each unique style in your mix. If you just updated Hyprimate, reload Quickshell with Ctrl+Super+R.")
+            text: Translation.tr("Swarm, Bubble, and Shred do not provide resize effects, so they are omitted from Resize. Tuning controls below appear once for each unique style in your mix.")
+        }
+    }
+
+    StyleGrid {
+        visible: sectionRoot.hyprimate.enable
+        currentValue: (sectionRoot.hyprimate.mashupEnabled ?? false)
+            ? ""
+            : ((!(sectionRoot.hyprimate.showExperimental ?? false) && sectionRoot.hyprimate.windowStyle === "burn")
+                ? "swarm" : sectionRoot.hyprimate.windowStyle)
+        onSelected: value => {
+            sectionRoot.hyprimate.mashupEnabled = false;
+            sectionRoot.hyprimate.windowStyle = value;
+        }
+        options: {
+            const base = [
+                { value: "liquid", title: Translation.tr("Liquid"), icon: "water_drop", shape: MaterialShape.Shape.Flower,
+                  summary: Translation.tr("Viscous water flow") },
+                { value: "cloth", title: Translation.tr("Cloth"), icon: "curtains", shape: MaterialShape.Shape.Cookie7Sided,
+                  summary: Translation.tr("Drape & flutter") },
+                { value: "paper", title: Translation.tr("Paper"), icon: "description", shape: MaterialShape.Shape.Square,
+                  summary: Translation.tr("Unfold & crumple") },
+                { value: "shred", title: Translation.tr("Shred"), icon: "content_cut", shape: MaterialShape.Shape.Slanted,
+                  summary: Translation.tr("Paper strips shred & fuse") },
+                { value: "swarm", title: Translation.tr("Swarm"), icon: "pest_control", shape: MaterialShape.Shape.Cookie12Sided,
+                  summary: Translation.tr("Creatures assemble") },
+                { value: "bubble", title: Translation.tr("Bubble"), icon: "bubble_chart", shape: MaterialShape.Shape.Circle,
+                  summary: Translation.tr("Soap bubble & burst") },
+                { value: "smoke", title: Translation.tr("Smoke"), icon: "air", shape: MaterialShape.Shape.Cookie9Sided,
+                  summary: Translation.tr("Drifting wisps") },
+                { value: "construction", title: Translation.tr("Construction"), icon: "construction", shape: MaterialShape.Shape.Cookie4Sided,
+                  summary: Translation.tr("Tiny crew builds") }
+            ];
+            if (sectionRoot.hyprimate.showExperimental) {
+                base.push({ value: "burn", title: Translation.tr("Burn"), icon: "local_fire_department", shape: MaterialShape.Shape.Pill,
+                    summary: Translation.tr("Burns away (WIP)") });
+            }
+            return base;
         }
     }
 
