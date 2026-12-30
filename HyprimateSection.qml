@@ -624,7 +624,7 @@ ColumnLayout {
 
     // ── Style-Specific Window Tuning ───────────────────────────────────────
     AppSettingsSection {
-        visible: sectionRoot.isWindowStyleActive(\"swarm\")
+        visible: sectionRoot.isWindowStyleActive("swarm")
         title: Translation.tr("Swarm options")
         symbol: "pest_control"
 
@@ -642,7 +642,7 @@ ColumnLayout {
     }
 
     WindowsTuner {
-        visible: sectionRoot.isWindowStyleActive(\"swarm\")
+        visible: sectionRoot.isWindowStyleActive("swarm")
         target: sectionRoot.hyprimate
         fields: [
             { key: "swarmOpenDuration", label: Translation.tr("Open time"), min: 150, max: 3000, unit: " ms",
@@ -671,7 +671,7 @@ ColumnLayout {
     }
 
     WindowsTuner {
-        visible: sectionRoot.isWindowStyleActive(\"liquid\")
+        visible: sectionRoot.isWindowStyleActive("liquid")
         target: sectionRoot.hyprimate
         fields: [
             { key: "liquidStrength", label: Translation.tr("Strength"), max: 150, factor: 100, divisor: 100, decimals: 2,
@@ -686,7 +686,7 @@ ColumnLayout {
     }
 
     WindowsTuner {
-        visible: sectionRoot.isWindowStyleActive(\"cloth\")
+        visible: sectionRoot.isWindowStyleActive("cloth")
         target: sectionRoot.hyprimate
         fields: [
             { key: "clothOpenDuration", label: Translation.tr("Open time"), min: 150, max: 3000, unit: " ms",
@@ -707,7 +707,7 @@ ColumnLayout {
     }
 
     AppSettingsSection {
-        visible: sectionRoot.isWindowStyleActive(\"paper\")
+        visible: sectionRoot.isWindowStyleActive("paper")
         title: Translation.tr("Paper options")
         symbol: "description"
 
@@ -736,7 +736,7 @@ ColumnLayout {
     }
 
     WindowsTuner {
-        visible: sectionRoot.isWindowStyleActive(\"paper\")
+        visible: sectionRoot.isWindowStyleActive("paper")
         target: sectionRoot.hyprimate
         fields: [
             { key: "paperStiffness", label: Translation.tr("Stiffness"), max: 100, factor: 100, unit: "%",
@@ -751,7 +751,7 @@ ColumnLayout {
     }
 
     AppSettingsSection {
-        visible: sectionRoot.isWindowStyleActive(\"bubble\")
+        visible: sectionRoot.isWindowStyleActive("bubble")
         title: Translation.tr("Bubble options")
         symbol: "bubble_chart"
 
@@ -769,7 +769,7 @@ ColumnLayout {
     }
 
     WindowsTuner {
-        visible: sectionRoot.isWindowStyleActive(\"bubble\")
+        visible: sectionRoot.isWindowStyleActive("bubble")
         target: sectionRoot.hyprimate
         fields: [
             { key: "bubbleCount", label: Translation.tr("Foam count"), max: 160,
@@ -786,7 +786,7 @@ ColumnLayout {
     }
 
     AppSettingsSection {
-        visible: sectionRoot.isWindowStyleActive(\"smoke\")
+        visible: sectionRoot.isWindowStyleActive("smoke")
         title: Translation.tr("Smoke options")
         symbol: "air"
 
@@ -819,7 +819,7 @@ ColumnLayout {
     }
 
     WindowsTuner {
-        visible: sectionRoot.isWindowStyleActive(\"smoke\")
+        visible: sectionRoot.isWindowStyleActive("smoke")
         target: sectionRoot.hyprimate
         fields: [
             { key: "smokeStrength", label: Translation.tr("Strength"), max: 150, factor: 100, divisor: 100, decimals: 2,
@@ -834,7 +834,7 @@ ColumnLayout {
     }
 
     WindowsTuner {
-        visible: sectionRoot.isWindowStyleActive(\"shred\")
+        visible: sectionRoot.isWindowStyleActive("shred")
         target: sectionRoot.hyprimate
         fields: [
             { key: "shredOpenDuration", label: Translation.tr("Open duration"), min: 150, max: 3000, step: 50, unit: " ms",
@@ -855,7 +855,7 @@ ColumnLayout {
     }
 
     AppSettingsSection {
-        visible: sectionRoot.isWindowStyleActive(\"burn\")
+        visible: sectionRoot.isWindowStyleActive("burn")
         title: Translation.tr("Burn options")
         symbol: "local_fire_department"
 
@@ -884,7 +884,7 @@ ColumnLayout {
     }
 
     WindowsTuner {
-        visible: sectionRoot.isWindowStyleActive(\"burn\")
+        visible: sectionRoot.isWindowStyleActive("burn")
         target: sectionRoot.hyprimate
         fields: [
             { key: "burnOpenDuration", label: Translation.tr("Open time"), min: 150, max: 3000, unit: " ms",
@@ -905,7 +905,7 @@ ColumnLayout {
     }
 
     AppSettingsSection {
-        visible: sectionRoot.isWindowStyleActive(\"construction\")
+        visible: sectionRoot.isWindowStyleActive("construction")
         title: Translation.tr("Construction options")
         symbol: "construction"
 
@@ -924,7 +924,7 @@ ColumnLayout {
     }
 
     WindowsTuner {
-        visible: sectionRoot.isWindowStyleActive(\"construction\")
+        visible: sectionRoot.isWindowStyleActive("construction")
         target: sectionRoot.hyprimate
         fields: [
             { key: "constructionWorkerSize", label: Translation.tr("Worker size"), max: 20, factor: 10, divisor: 10, decimals: 1,
