@@ -1,0 +1,459 @@
+diff --git a/tools/generate_config.py b/tools/generate_config.py
+--- a/tools/generate_config.py
++++ b/tools/generate_config.py
+@@ -286,6 +286,8 @@
+         return 'WorkspaceStyle'
+     if parts == ['window', 'style']:
+         return 'Style'
++    if parts[0] == 'window' and len(parts) == 3 and parts[2] == 'style':
++        return 'EventStyle'
+     if 'options' in parts:
+         return ''.join(pascal(part) for part in parts[parts.index('options') + 1:])
+     return pascal(parts[-1])
+diff --git a/config/settings.json b/config/settings.json
+--- a/config/settings.json
++++ b/config/settings.json
+@@ -92,6 +92,10 @@
+   {"path":"window.enabled", "member":"m_enabled", "type":"boolean", "default":true, "description":"Turns window movement, opening and closing effects on or off."},
+   {"path":"window.during_workspace_switch", "member":"m_duringWorkspaceSwitch", "type":"boolean", "default":false, "description":"Shows window effects during workspace switches. When off, windows use Hyprland's normal appearance where available until the switch ends."},
+   {"path":"window.style", "member":"m_style", "type":"string", "default":"liquid", "choices":["liquid","paper","cloth","swarm","bubble","smoke","burn","construction","shred"], "internal_choices":["shader"], "work_in_progress":["burn"], "style_options_inherit":true, "description":"Chooses the window animation: `liquid` flows like water, `paper` crumples, `cloth` drapes like a curtain, `swarm` scatters into little creatures, `bubble` becomes a soap bubble, `smoke` turns to smoke, `burn` burns away like a page, `construction` has a tiny crew build the window, and `shred` slices the window into paper strips that scatter on close, gather back into a single sheet on open, and float apart while dragging or moving. Liquid, Paper, Cloth, Swarm, Bubble, Smoke, Burn, Construction and Shred use their bundled packages. If a package is unavailable, denied, or faults, ordinary compositor presentation remains. Bubble has no bundled effect for resizing alone; Shred handles opening, closing and moving."},
++  {"path":"window.open.style", "member":"m_openStyle", "type":"string", "default":"inherit", "choices":["inherit","none","liquid","paper","cloth","swarm","bubble","smoke","burn","construction","shred"], "description":"Overrides `window.style` for window opening animations. `inherit` uses `window.style`; `none` lets Hyprland handle opening natively."},
++  {"path":"window.close.style", "member":"m_closeStyle", "type":"string", "default":"inherit", "choices":["inherit","none","liquid","paper","cloth","swarm","bubble","smoke","burn","construction","shred"], "description":"Overrides `window.style` for window closing animations. `inherit` uses `window.style`; `none` lets Hyprland handle closing natively."},
++  {"path":"window.move.style", "member":"m_moveStyle", "type":"string", "default":"inherit", "choices":["inherit","none","liquid","paper","cloth","swarm","bubble","smoke","burn","construction","shred"], "description":"Overrides `window.style` for window moving and dragging animations. `inherit` uses `window.style`; `none` lets Hyprland handle moving natively."},
++  {"path":"window.resize.style", "member":"m_resizeStyle", "type":"string", "default":"inherit", "choices":["inherit","none","liquid","paper","cloth","swarm","bubble","smoke","burn","construction","shred"], "description":"Overrides `window.style` for window resizing animations. `inherit` uses `window.style`; `none` lets Hyprland handle resizing natively. Bubble, Swarm and Shred have no bundled resize effect."},
+   {"path":"window.open.effect", "member":"m_openEffect", "type":"string", "default":"", "description":"Replaces the built-in opening style with a custom shader effect package. Give the path to its `effect.json`; an empty string uses `window.style`."},
+   {"path":"window.close.effect", "member":"m_closeEffect", "type":"string", "default":"", "description":"Replaces the built-in closing style with a custom shader effect package. Give the path to its `effect.json`; an empty string uses `window.style`."},
+   {"path":"window.open.effect_parameters", "member":"m_openEffectParameters", "type":"string", "default":"{}", "description":"Changes the opening shader effect using JSON text that overrides parameters declared by its package."},
+diff --git a/config/generated/config_parse_generated.hpp b/config/generated/config_parse_generated.hpp
+--- a/config/generated/config_parse_generated.hpp
++++ b/config/generated/config_parse_generated.hpp
+@@ -204,6 +204,11 @@
+     return parse_choice(text, CHOICES, Style::Liquid);
+ }
+ 
++inline EventStyle parse_event_style(const std::string& text) noexcept {
++    constexpr std::array<std::pair<std::string_view, EventStyle>, 11> CHOICES{{{"inherit", EventStyle::Inherit}, {"none", EventStyle::None}, {"liquid", EventStyle::Liquid}, {"paper", EventStyle::Paper}, {"cloth", EventStyle::Cloth}, {"swarm", EventStyle::Swarm}, {"bubble", EventStyle::Bubble}, {"smoke", EventStyle::Smoke}, {"burn", EventStyle::Burn}, {"construction", EventStyle::Construction}, {"shred", EventStyle::Shred}}};
++    return parse_choice(text, CHOICES, EventStyle::Inherit);
++}
++
+ inline BurnClosingStyle parse_burn_closing_style(const std::string& text) noexcept {
+     constexpr std::array<std::pair<std::string_view, BurnClosingStyle>, 2> CHOICES{{{"consume", BurnClosingStyle::Consume}, {"curl", BurnClosingStyle::Curl}}};
+     return parse_choice(text, CHOICES, BurnClosingStyle::Curl);
+@@ -376,6 +381,10 @@
+     config.enabled = detail::read_value(values.m_enabled);
+     config.duringWorkspaceSwitch = detail::read_value(values.m_duringWorkspaceSwitch);
+     config.style = detail::parse_style(detail::read_value(values.m_style));
++    config.open.style = detail::parse_event_style(detail::read_value(values.m_openStyle));
++    config.close.style = detail::parse_event_style(detail::read_value(values.m_closeStyle));
++    config.move.shared.style = detail::parse_event_style(detail::read_value(values.m_moveStyle));
++    config.resize.shared.style = detail::parse_event_style(detail::read_value(values.m_resizeStyle));
+     config.open.effect = detail::read_value(values.m_openEffect);
+     config.close.effect = detail::read_value(values.m_closeEffect);
+     config.open.effectParameters = detail::read_value(values.m_openEffectParameters);
+diff --git a/config/generated/config_settings_generated.hpp b/config/generated/config_settings_generated.hpp
+--- a/config/generated/config_settings_generated.hpp
++++ b/config/generated/config_settings_generated.hpp
+@@ -37,6 +37,7 @@
+ enum class LavaWindowBehavior : std::uint8_t { MeltWithWorkspace, BurnUp };
+ enum class Style : std::uint8_t { Liquid, Paper, Cloth, Swarm, Bubble, Smoke, Burn, Construction, Shred, Shader };
+ inline constexpr std::array WINDOW_STYLES{Style::Liquid, Style::Paper, Style::Cloth, Style::Swarm, Style::Bubble, Style::Smoke, Style::Burn, Style::Construction, Style::Shred};
++enum class EventStyle : std::uint8_t { Inherit, None, Liquid, Paper, Cloth, Swarm, Bubble, Smoke, Burn, Construction, Shred };
+ enum class BurnClosingStyle : std::uint8_t { Consume, Curl };
+ enum class BurnDebrisDirection : std::uint8_t { Natural, Fall, Rise, Wind };
+ enum class PaperMoveStyle : std::uint8_t { Flutter, Glide };
+@@ -586,6 +587,7 @@
+ };
+ 
+ struct STransitionConfig {
++    EventStyle style{};
+     std::string effect;
+     std::string effectParameters;
+     double effectDuration{};
+@@ -594,6 +596,7 @@
+ };
+ 
+ struct SMoveShared {
++    EventStyle style{};
+     std::string effect;
+     std::string effectParameters;
+     double effectDuration{};
+@@ -606,6 +609,7 @@
+ };
+ 
+ struct SResizeShared {
++    EventStyle style{};
+     std::string effect;
+     std::string effectParameters;
+     double effectDuration{};
+diff --git a/config/generated/hyprland_config_generated.cpp b/config/generated/hyprland_config_generated.cpp
+--- a/config/generated/hyprland_config_generated.cpp
++++ b/config/generated/hyprland_config_generated.cpp
+@@ -113,10 +113,11 @@
+ constexpr std::array<std::string_view, 4> CHOICES_16{"cooling_flow", "basalt_flow", "pahoehoe", "crust_plates"};
+ constexpr std::array<std::string_view, 2> CHOICES_17{"melt_with_workspace", "burn_up"};
+ constexpr std::array<std::string_view, 9> CHOICES_18{"liquid", "paper", "cloth", "swarm", "bubble", "smoke", "burn", "construction", "shred"};
+-constexpr std::array<std::string_view, 2> CHOICES_19{"consume", "curl"};
+-constexpr std::array<std::string_view, 4> CHOICES_20{"natural", "fall", "rise", "wind"};
+-constexpr std::array<std::string_view, 2> CHOICES_21{"flutter", "glide"};
+-constexpr std::array<std::string_view, 4> CHOICES_22{"native", "crew_carry", "crane", "piece_by_piece"};
++constexpr std::array<std::string_view, 11> CHOICES_19{"inherit", "none", "liquid", "paper", "cloth", "swarm", "bubble", "smoke", "burn", "construction", "shred"};
++constexpr std::array<std::string_view, 2> CHOICES_20{"consume", "curl"};
++constexpr std::array<std::string_view, 4> CHOICES_21{"natural", "fall", "rise", "wind"};
++constexpr std::array<std::string_view, 2> CHOICES_22{"flutter", "glide"};
++constexpr std::array<std::string_view, 4> CHOICES_23{"native", "crew_carry", "crane", "piece_by_piece"};
+ 
+ constexpr Registration REGISTRATIONS[]{
+     {"plugin:hyprimate:window:options:construction:duration", "Shared construction duration setting.", Float{&SConfigValues::m_globalConstructionDuration, 620.0F, {.min = 0.0F}}, &SConfigValues::m_globalConstructionDurationSet},
+@@ -265,6 +266,10 @@
+     {"plugin:hyprimate:window:enabled", "Turns window movement, opening and closing effects on or off.", Bool{&SConfigValues::m_enabled, true}},
+     {"plugin:hyprimate:window:during_workspace_switch", "Shows window effects during workspace switches. When off, windows use Hyprland's normal appearance where available until the switch ends.", Bool{&SConfigValues::m_duringWorkspaceSwitch, false}},
+     {"plugin:hyprimate:window:style", "Chooses the window animation: `liquid` flows like water, `paper` crumples, `cloth` drapes like a curtain, `swarm` scatters into little creatures, `bubble` becomes a soap bubble, `smoke` turns to smoke, `burn` burns away like a page, `construction` has a tiny crew build the window, and `shred` slices the window into paper strips that scatter on close, gather back into a single sheet on open, and float apart while dragging or moving. Liquid, Paper, Cloth, Swarm, Bubble, Smoke, Burn, Construction and Shred use their bundled packages. If a package is unavailable, denied, or faults, ordinary compositor presentation remains. Bubble has no bundled effect for resizing alone; Shred handles opening, closing and moving.", String{&SConfigValues::m_style, "liquid", {CHOICES_18, false}}},
++    {"plugin:hyprimate:window:open:style", "Overrides `window.style` for window opening animations. `inherit` uses `window.style`; `none` lets Hyprland handle opening natively.", String{&SConfigValues::m_openStyle, "inherit", {CHOICES_19, false}}},
++    {"plugin:hyprimate:window:close:style", "Overrides `window.style` for window closing animations. `inherit` uses `window.style`; `none` lets Hyprland handle closing natively.", String{&SConfigValues::m_closeStyle, "inherit", {CHOICES_19, false}}},
++    {"plugin:hyprimate:window:move:style", "Overrides `window.style` for window moving and dragging animations. `inherit` uses `window.style`; `none` lets Hyprland handle moving natively.", String{&SConfigValues::m_moveStyle, "inherit", {CHOICES_19, false}}},
++    {"plugin:hyprimate:window:resize:style", "Overrides `window.style` for window resizing animations. `inherit` uses `window.style`; `none` lets Hyprland handle resizing natively. Bubble, Swarm and Shred have no bundled resize effect.", String{&SConfigValues::m_resizeStyle, "inherit", {CHOICES_19, false}}},
+     {"plugin:hyprimate:window:open:effect", "Replaces the built-in opening style with a custom shader effect package. Give the path to its `effect.json`; an empty string uses `window.style`.", String{&SConfigValues::m_openEffect, ""}},
+     {"plugin:hyprimate:window:close:effect", "Replaces the built-in closing style with a custom shader effect package. Give the path to its `effect.json`; an empty string uses `window.style`.", String{&SConfigValues::m_closeEffect, ""}},
+     {"plugin:hyprimate:window:open:effect_parameters", "Changes the opening shader effect using JSON text that overrides parameters declared by its package.", String{&SConfigValues::m_openEffectParameters, "{}"}},
+@@ -291,13 +296,13 @@
+     {"plugin:hyprimate:window:movement:options:burn:smoke_density", "Changes how much smoke rises from wallpaper newly scorched by a moving window. Zero removes the smoke but leaves the damage and falling pieces visible.", Float{&SConfigValues::m_burnMovementSmokeDensity, 0.22F, {.min = 0.0F, .max = 1.0F}}},
+     {"plugin:hyprimate:window:open:options:burn:duration", "Sets how long the opening takes to burn a hole that reveals the window, in milliseconds. Zero skips the plugin transition.", Float{&SConfigValues::m_openBurnDuration, 1000.0F, {.min = 0.0F}}, &SConfigValues::m_openBurnDurationSet},
+     {"plugin:hyprimate:window:close:options:burn:duration", "Sets how long the closing window takes to burn away, in milliseconds. Detached pieces cool separately; zero skips the plugin transition.", Float{&SConfigValues::m_closeBurnDuration, 1500.0F, {.min = 0.0F}}, &SConfigValues::m_closeBurnDurationSet},
+-    {"plugin:hyprimate:window:close:options:burn:closing_style", "Changes how the closing window burns: `consume` burns it in place, while `curl` also bends its edges and exposed paper.", String{&SConfigValues::m_burnClosingStyle, "curl", {CHOICES_19, false}}},
+-    {"plugin:hyprimate:window:close:options:burn:debris_direction", "Changes where closing debris travels: `natural` follows forces on each piece, `fall` goes down, `rise` goes up, and `wind` follows the wind. This does not steer the fire.", String{&SConfigValues::m_burnDebrisDirection, "natural", {CHOICES_20, false}}},
++    {"plugin:hyprimate:window:close:options:burn:closing_style", "Changes how the closing window burns: `consume` burns it in place, while `curl` also bends its edges and exposed paper.", String{&SConfigValues::m_burnClosingStyle, "curl", {CHOICES_20, false}}},
++    {"plugin:hyprimate:window:close:options:burn:debris_direction", "Changes where closing debris travels: `natural` follows forces on each piece, `fall` goes down, `rise` goes up, and `wind` follows the wind. This does not steer the fire.", String{&SConfigValues::m_burnDebrisDirection, "natural", {CHOICES_21, false}}},
+     {"plugin:hyprimate:window:close:options:burn:curl_intensity", "Changes how strongly the burning edges bend when the closing style is `curl`.", Float{&SConfigValues::m_burnCurlIntensity, 0.8F, {.min = 0.0F, .max = 1.0F}}},
+     {"plugin:hyprimate:window:options:paper:stiffness", "How strongly the window resists bending while moving or resizing. If set, this also supplies opening and closing stiffness unless those settings override it.", Float{&SConfigValues::m_paperStiffness, 0.75F, {.min = 0.0F, .max = 1.0F}}, &SConfigValues::m_paperStiffnessSet},
+     {"plugin:hyprimate:window:options:paper:inertia", "How long bends keep moving after the window changes direction or size. Zero minimizes leftover motion; higher values make it linger longer.", Float{&SConfigValues::m_paperInertia, 0.45F, {.min = 0.0F, .max = 1.0F}}},
+     {"plugin:hyprimate:window:options:paper:settle_damping", "How quickly bends settle after the window moves or resizes. If set, this also supplies opening and closing settling unless those settings override it.", Float{&SConfigValues::m_paperSettleDamping, 0.8F, {.min = 0.0F, .max = 1.0F}}, &SConfigValues::m_paperSettleDampingSet},
+-    {"plugin:hyprimate:window:options:paper:move:style", "How the window moves: `flutter` lifts and ripples it, while `glide` keeps it close to the desktop.", String{&SConfigValues::m_paperMoveStyle, "flutter", {CHOICES_21, false}}},
++    {"plugin:hyprimate:window:options:paper:move:style", "How the window moves: `flutter` lifts and ripples it, while `glide` keeps it close to the desktop.", String{&SConfigValues::m_paperMoveStyle, "flutter", {CHOICES_22, false}}},
+     {"plugin:hyprimate:window:options:paper:move:flutter:air_resistance", "How much moving and changing direction bend the fluttering window as if caught by air. Zero removes this effect.", Float{&SConfigValues::m_paperFlutterAirResistance, 0.65F, {.min = 0.0F, .max = 1.0F}}},
+     {"plugin:hyprimate:window:options:paper:move:flutter:intensity", "How strongly the window bends and ripples as it flutters during movement. Zero removes these bends but does not stop the window lifting.", Float{&SConfigValues::m_paperFlutterIntensity, 0.5F, {.min = 0.0F, .max = 1.0F}}},
+     {"plugin:hyprimate:window:options:paper:move:flutter:frequency", "How quickly ripples pass across the fluttering window. Higher values make them faster and closer together.", Float{&SConfigValues::m_paperFlutterFrequency, 1.2F, {.min = 0.1F, .max = 4.0F}}},
+@@ -330,7 +335,7 @@
+     {"plugin:hyprimate:window:options:shred:gravity", "Multiplier for how quickly the shredded strips drop on close and gather upward on open.", Float{&SConfigValues::m_shredGravity, 1.0F, {.min = 0.2F, .max = 2.5F}}},
+     {"plugin:hyprimate:window:movement:enabled", "Turns window movement effects on or off without changing opening or closing effects.", Bool{&SConfigValues::m_movementEnabled, true}},
+     {"plugin:hyprimate:window:movement:workspace_movement", "Lets workspace slides trigger window movement effects. Turning this off does not affect ordinary movement, opening or closing.", Bool{&SConfigValues::m_workspaceMovement, true}},
+-    {"plugin:hyprimate:window:movement:options:construction:variant", "Chooses how windows move: `crew_carry` carries the whole window, `crane` lifts it, and `piece_by_piece` moves its pieces. These use workers to resize; `native` uses Hyprland's normal movement and resizing.", String{&SConfigValues::m_movementConstructionVariant, "crew_carry", {CHOICES_22, false}}},
++    {"plugin:hyprimate:window:movement:options:construction:variant", "Chooses how windows move: `crew_carry` carries the whole window, `crane` lifts it, and `piece_by_piece` moves its pieces. These use workers to resize; `native` uses Hyprland's normal movement and resizing.", String{&SConfigValues::m_movementConstructionVariant, "crew_carry", {CHOICES_23, false}}},
+     {"plugin:hyprimate:window:movement:options:liquid:strength", "Changes how much the window bends like liquid while moving. At zero it moves without bending.", Float{&SConfigValues::m_movementLiquidStrength, 0.65F, {.min = 0.0F, .max = 1.5F}}, &SConfigValues::m_movementLiquidStrengthSet},
+     {"plugin:hyprimate:window:movement:options:liquid:viscosity", "Changes how thick and cohesive the liquid looks as the window moves. Higher values make it resist flowing more.", Float{&SConfigValues::m_viscosity, 0.75F, {.min = 0.0F, .max = 1.0F}}, &SConfigValues::m_viscositySet},
+     {"plugin:hyprimate:window:movement:options:liquid:elasticity", "Changes how quickly the liquid window snaps back into shape. Higher values make it recover faster.", Float{&SConfigValues::m_elasticity, 0.5F, {.min = 0.0F, .max = 1.0F}}, &SConfigValues::m_elasticitySet},
+diff --git a/config/generated/hyprland_config_generated.hpp b/config/generated/hyprland_config_generated.hpp
+--- a/config/generated/hyprland_config_generated.hpp
++++ b/config/generated/hyprland_config_generated.hpp
+@@ -205,6 +205,10 @@
+     SP<Config::Values::CBoolValue> m_enabled;
+     SP<Config::Values::CBoolValue> m_duringWorkspaceSwitch;
+     SP<Config::Values::CStringValue> m_style;
++    SP<Config::Values::CStringValue> m_openStyle;
++    SP<Config::Values::CStringValue> m_closeStyle;
++    SP<Config::Values::CStringValue> m_moveStyle;
++    SP<Config::Values::CStringValue> m_resizeStyle;
+     SP<Config::Values::CStringValue> m_openEffect;
+     SP<Config::Values::CStringValue> m_closeEffect;
+     SP<Config::Values::CStringValue> m_openEffectParameters;
+diff --git a/src/compositors/hyprland/window/swarm/SwarmStyle.hpp b/src/compositors/hyprland/window/swarm/SwarmStyle.hpp
+--- a/src/compositors/hyprland/window/swarm/SwarmStyle.hpp
++++ b/src/compositors/hyprland/window/swarm/SwarmStyle.hpp
+@@ -1,9 +1,14 @@
+ #pragma once
+ 
+ #include <array>
++#include <cstddef>
+ 
+ #include "compositors/hyprland/window/shared/PackageWindowStyle.hpp"
+ #include "config_settings_generated.hpp"
+ 
++void apply_swarm_event_defaults(const hyprimate::config::SSwarmSettings &settings,
++    std::array<SPackageWindowRequest, 4> &requests,
++    std::size_t event_index,
++    bool resize_suppressed = false);
+ void apply_swarm_package_defaults(const hyprimate::config::SSwarmSettings &settings,
+     std::array<SPackageWindowRequest, 4> &requests);
+diff --git a/src/compositors/hyprland/window/swarm/SwarmLiveStyle.cpp b/src/compositors/hyprland/window/swarm/SwarmLiveStyle.cpp
+--- a/src/compositors/hyprland/window/swarm/SwarmLiveStyle.cpp
++++ b/src/compositors/hyprland/window/swarm/SwarmLiveStyle.cpp
+@@ -124,19 +124,36 @@
+     }
+ }  // namespace
+ 
++void apply_swarm_event_defaults(const hyprimate::config::SSwarmSettings &settings,
++    std::array<SPackageWindowRequest, 4> &requests,
++    std::size_t event_index,
++    bool resize_suppressed) {
++    if (event_index == 0) {
++        apply_defaults(requests[0], settings.open, settings.open.duration);
++        return;
++    }
++    if (event_index == 1) {
++        apply_defaults(requests[1], settings.close, settings.close.duration);
++        return;
++    }
++    if (event_index == 2) {
++        // Movement has no fixed duration; the guest controls natural settling.
++        auto &move = requests[2];
++        apply_defaults(move, settings.movement, -1.0);
++        if (move.configured_style || claims_event(requests[3]) || resize_suppressed) {
++            move.translated_resize_move.reset();
++        } else {
++            // A nonzero explicit Move still owns Move, even if later preparation fails.
++            // It must not replace the configured effect for an unclaimed translated Resize.
++            if (!move.translated_resize_move) move.translated_resize_move.emplace();
++            configure_package(*move.translated_resize_move, settings.movement);
++        }
++    }
++}
++
+ void apply_swarm_package_defaults(const hyprimate::config::SSwarmSettings &settings,
+     std::array<SPackageWindowRequest, 4> &requests) {
+-    apply_defaults(requests[0], settings.open, settings.open.duration);
+-    apply_defaults(requests[1], settings.close, settings.close.duration);
+-    // Movement has no fixed duration; the guest controls natural settling.
+-    auto &move = requests[2];
+-    apply_defaults(move, settings.movement, -1.0);
+-    if (move.configured_style || claims_event(requests[3])) {
+-        move.translated_resize_move.reset();
+-    } else {
+-        // A nonzero explicit Move still owns Move, even if later preparation fails.
+-        // It must not replace the configured effect for an unclaimed translated Resize.
+-        if (!move.translated_resize_move) move.translated_resize_move.emplace();
+-        configure_package(*move.translated_resize_move, settings.movement);
+-    }
++    apply_swarm_event_defaults(settings, requests, 0);
++    apply_swarm_event_defaults(settings, requests, 1);
++    apply_swarm_event_defaults(settings, requests, 2);
+ }
+diff --git a/src/compositors/hyprland/window/StyleTypes.hpp b/src/compositors/hyprland/window/StyleTypes.hpp
+--- a/src/compositors/hyprland/window/StyleTypes.hpp
++++ b/src/compositors/hyprland/window/StyleTypes.hpp
+@@ -6,11 +6,8 @@
+ #include "compositors/hyprland/window/swarm/SwarmStyle.hpp"
+ 
+ namespace hyprimate::window {
+-    inline void apply_configured_window_package_defaults(const config::SConfig &config,
+-        std::array<PackageRouteModule::Request, PackageRouteModule::EVENT_COUNT> &requests) {
+-        if (config.style == config::Style::Swarm)
+-            apply_swarm_package_defaults(config.swarm, requests);
+-    }
++    inline void apply_configured_window_package_defaults(const config::SConfig &,
++        std::array<PackageRouteModule::Request, PackageRouteModule::EVENT_COUNT> &) {}
+ 
+     inline constexpr config::Style window_runtime_style(config::Style style) noexcept {
+         return style == config::Style::Swarm ? PackageRouteModule::KIND : style;
+diff --git a/src/window/WindowAnimationFacts.hpp b/src/window/WindowAnimationFacts.hpp
+--- a/src/window/WindowAnimationFacts.hpp
++++ b/src/window/WindowAnimationFacts.hpp
+@@ -27,6 +27,7 @@
+         std::optional<config::Style> move_style{}, resize_style{};
+         bool enabled = false, inert = false;
+         bool opening = false, movement = false, closing = false, workspace_movement = false;
++        bool allow_move = true, allow_resize = true;
+         bool during_workspace_switch = false;
+         bool close_available = false;
+     };
+diff --git a/src/window/WindowAnimationRuntime.cpp b/src/window/WindowAnimationRuntime.cpp
+--- a/src/window/WindowAnimationRuntime.cpp
++++ b/src/window/WindowAnimationRuntime.cpp
+@@ -596,11 +596,15 @@
+         const std::optional<Motion> &motion) const {
+         if (!m_core.policy().enabled || m_core.policy().inert || !m_core.policy().movement)
+             return std::nullopt;
+-        if (observation.resize_held) return MotionKind::Resize;
+-        if (observation.held) return MotionKind::Move;
++        if (observation.resize_held)
++            return m_core.policy().allow_resize ? std::optional{MotionKind::Resize} : std::nullopt;
++        if (observation.held)
++            return m_core.policy().allow_move ? std::optional{MotionKind::Move} : std::nullopt;
+         if (!motion || open_interpolation(window, observation, *motion)) return std::nullopt;
+-        if (motion->resized) return MotionKind::Resize;
+-        if (motion->translated) return MotionKind::Move;
++        if (motion->resized)
++            return m_core.policy().allow_resize ? std::optional{MotionKind::Resize} : std::nullopt;
++        if (motion->translated)
++            return m_core.policy().allow_move ? std::optional{MotionKind::Move} : std::nullopt;
+         return std::nullopt;
+     }
+ 
+diff --git a/src/window/WindowAnimationsMapped.cpp b/src/window/WindowAnimationsMapped.cpp
+--- a/src/window/WindowAnimationsMapped.cpp
++++ b/src/window/WindowAnimationsMapped.cpp
+@@ -294,8 +294,9 @@
+             return allowed;
+         };
+         const auto base_moves = [&] {
+-            return motion && m_core.policy().movement && m_core.policy().enabled &&
+-                   !m_core.policy().inert && motion->translated;
++            return motion && m_core.policy().movement && m_core.policy().allow_move &&
++                   m_core.policy().enabled && !m_core.policy().inert && motion->translated &&
++                   !(motion->resized && !m_core.policy().allow_resize);
+         };
+         const auto independent_motion = [&](const Box &opening_goal) {
+             // Ignore native pop-in/slide interpolation toward the original layout
+diff --git a/src/compositors/hyprland/PluginRuntime.cpp b/src/compositors/hyprland/PluginRuntime.cpp
+--- a/src/compositors/hyprland/PluginRuntime.cpp
++++ b/src/compositors/hyprland/PluginRuntime.cpp
+@@ -66,24 +66,69 @@
+         return (std::uint64_t{entropy()} << 32U) | entropy();
+     }
+ 
+-    // Explicit paths win; otherwise use the selected style's bundled package for the case.
++    std::optional<hyprimate::config::Style> resolve_event_style(
++        hyprimate::config::Style base, hyprimate::config::EventStyle override_style) noexcept {
++        using namespace hyprimate::config;
++        switch (override_style) {
++            case EventStyle::Inherit:
++                return base;
++            case EventStyle::None:
++                return std::nullopt;
++            case EventStyle::Liquid:
++                return Style::Liquid;
++            case EventStyle::Paper:
++                return Style::Paper;
++            case EventStyle::Cloth:
++                return Style::Cloth;
++            case EventStyle::Swarm:
++                return Style::Swarm;
++            case EventStyle::Bubble:
++                return Style::Bubble;
++            case EventStyle::Smoke:
++                return Style::Smoke;
++            case EventStyle::Burn:
++                return Style::Burn;
++            case EventStyle::Construction:
++                return Style::Construction;
++            case EventStyle::Shred:
++                return Style::Shred;
++        }
++        return base;
++    }
++
++    std::array<std::optional<hyprimate::config::Style>, PackageRouteModule::EVENT_COUNT>
++    effective_event_styles(const hyprimate::config::SConfig &config) noexcept {
++        return {resolve_event_style(config.style, config.open.style),
++            resolve_event_style(config.style, config.close.style),
++            resolve_event_style(config.style, config.move.shared.style),
++            resolve_event_style(config.style, config.resize.shared.style)};
++    }
++
++    // Explicit paths win; otherwise resolve each event's effective style independently.
+     std::array<PackageRouteModule::Request, PackageRouteModule::EVENT_COUNT>
+     backend_shader_requests(const hyprimate::config::SConfig &config) {
+         using namespace hyprimate::backend;
+         auto requests = PackageRouteModule::requests(config);
+         constexpr std::array CASES{Case::Open, Case::Close, Case::Move, Case::Resize};
++        const auto effective = effective_event_styles(config);
++        const bool resize_suppressed = !effective[3].has_value() && requests[3].path.empty();
+         for (std::size_t i = 0; i < CASES.size(); ++i) {
+             if (!requests[i].path.empty()) continue;
+-            const auto selector = bundled_package_selector(config.style, CASES[i]);
++            const auto ev_style = effective[i];
++            if (!ev_style) continue;
++            if (*ev_style == hyprimate::config::Style::Swarm) {
++                apply_swarm_event_defaults(config.swarm, requests, i, resize_suppressed);
++                continue;
++            }
++            const auto selector = bundled_package_selector(*ev_style, CASES[i]);
+             if (!selector) continue;
+             requests[i].path = std::string{*selector};
+             // Bundled cases only: map existing-config values onto the request;
+             // the explicit JSON keeps per-key precedence at selection time.
+-            requests[i].mapped = window_parameters(config, config.style, CASES[i]);
++            requests[i].mapped = window_parameters(config, *ev_style, CASES[i]);
+             requests[i].duration =
+-                window_backend_duration_ms(config, config.style, CASES[i], requests[i].duration);
++                window_backend_duration_ms(config, *ev_style, CASES[i], requests[i].duration);
+         }
+-        hyprimate::window::apply_configured_window_package_defaults(config, requests);
+         return requests;
+     }
+ 
+@@ -138,6 +183,8 @@
+     std::optional<hyprimate::config::SWallpaperSettings> m_wallpaper_request;
+     struct BackendRequestKey {
+         decltype(m_config.style) style;
++        std::array<std::optional<hyprimate::config::Style>, PackageRouteModule::EVENT_COUNT>
++            effective_styles;
+         std::array<PackageRouteModule::Request, PackageRouteModule::EVENT_COUNT> requests;
+         bool operator==(const BackendRequestKey &) const = default;
+     };
+@@ -450,10 +497,11 @@
+     const auto overrides = PackageRouteModule::event_overrides(resources);
+     constexpr auto MOVE = static_cast<std::size_t>(hyprimate::backend::Case::Move);
+     for (std::size_t index = 0; index < overrides.size(); ++index) {
+-        // Configured Open/Close are fallbacks, but configured Move participates
+-        // in motion routing even if package preparation failed.
++        // Configured Move participates in motion routing even if package preparation failed;
++        // configured Open/Close/Resize claim PackageRouteModule when their package succeeded
++        // so Swarm works even when the base window.style is a non-Swarm style.
+         const bool claimed = resources.prepared[index].configured_style
+-                                 ? index == MOVE && m_config.movement.enabled
++                                 ? (index == MOVE ? m_config.movement.enabled : overrides[index])
+                                  : overrides[index];
+         if (claimed) styles[index] = PackageRouteModule::KIND;
+     }
+@@ -463,6 +511,23 @@
+ void CPluginRuntime::Impl::apply_animation_policy(
+     const std::array<std::optional<hyprimate::config::Style>, PackageRouteModule::EVENT_COUNT>
+         &styles) {
++    const auto effective = effective_event_styles(m_config);
++    const auto &resources = m_resources.get<PackageRouteModule>();
++    const bool open_allowed = effective[0].has_value() || !m_config.open.effect.empty();
++    const bool close_allowed = effective[1].has_value() || !m_config.close.effect.empty();
++    const bool move_allowed = effective[2].has_value() || !m_config.move.shared.effect.empty();
++    const bool swarm_resize_fallback =
++        effective[3] == hyprimate::config::Style::Swarm &&
++        (resources.configured_move.selected ||
++            resources.prepared[static_cast<std::size_t>(hyprimate::backend::Case::Move)]
++                .configured_style);
++    const bool resize_allowed =
++        !m_config.resize.shared.effect.empty() ||
++        (effective[3].has_value() &&
++            (hyprimate::backend::bundled_package_selector(
++                 *effective[3], hyprimate::backend::Case::Resize)
++                    .has_value() ||
++                swarm_resize_fallback));
+     m_animations.configure({.style = hyprimate::window::window_runtime_style(m_config.style),
+         .open_style = styles[0],
+         .close_style = styles[1],
+@@ -470,29 +535,33 @@
+         .resize_style = styles[3],
+         .enabled = m_config.enabled,
+         .inert = m_inert,
+-        .opening = m_config.open.enabled,
+-        .movement = m_config.movement.enabled,
+-        .closing = m_config.close.enabled,
++        .opening = m_config.open.enabled && open_allowed,
++        .movement = m_config.movement.enabled && (move_allowed || resize_allowed),
++        .closing = m_config.close.enabled && close_allowed,
+         .workspace_movement = m_config.movement.workspaceMovement,
++        .allow_move = move_allowed,
++        .allow_resize = resize_allowed,
+         .during_workspace_switch = m_config.duringWorkspaceSwitch,
+         .close_available = m_close_available});
+     m_port.set_pre_unmap_enabled(!m_inert && m_config.enabled && m_config.close.enabled &&
+-                                 m_close_available);
++                                 close_allowed && m_close_available);
+ }
+ 
+ void CPluginRuntime::Impl::configure(bool refresh_effects) {
+     if (m_continuation && (!m_config.enabled || m_inert)) m_continuation->revoke_all();
+     constexpr std::array EVENT_NAMES{"open: ", "close: ", "move: ", "resize: "};
++    auto effective_styles = effective_event_styles(m_config);
+     auto shader_requests = backend_shader_requests(m_config);
+     // Re-arm warning suppression only on an actual backend request change
+     // (or a forced reload), never on an unchanged props refresh. Compare
+     // in place and copy the key only on a change.
+     const bool request_unchanged = !refresh_effects && m_backend_request &&
+                                    m_backend_request->style == m_config.style &&
++                                   m_backend_request->effective_styles == effective_styles &&
+                                    m_backend_request->requests == shader_requests;
+     if (!request_unchanged) {
+         m_backend_warnings.clear();
+-        m_backend_request = BackendRequestKey{m_config.style, shader_requests};
++        m_backend_request = BackendRequestKey{m_config.style, effective_styles, shader_requests};
+     }
+     const auto errors = PackageRouteModule::refresh(
+         m_resources.get<PackageRouteModule>(), std::move(shader_requests), refresh_effects);

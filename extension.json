@@ -3,7 +3,7 @@
   "id": "hyprimate",
   "name": "Hyprimate",
   "description": "GPU window physics and 3D workspace transitions for Hyprland",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "author": "TanishkMalik01",
   "icon": "fluid",
   "service": "Service.qml",

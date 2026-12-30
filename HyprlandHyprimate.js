@@ -2,6 +2,10 @@
 
 var STABLE_WINDOW_STYLES = ["liquid", "paper", "cloth", "swarm", "bubble", "smoke", "construction", "shred"];
 var WINDOW_STYLES = ["liquid", "paper", "cloth", "swarm", "bubble", "smoke", "burn", "construction", "shred"];
+var STABLE_MASHUP_STYLES = ["none", "liquid", "paper", "cloth", "swarm", "bubble", "smoke", "construction", "shred"];
+var MASHUP_STYLES = ["none", "liquid", "paper", "cloth", "swarm", "bubble", "smoke", "burn", "construction", "shred"];
+var STABLE_MASHUP_RESIZE_STYLES = ["none", "liquid", "paper", "cloth", "smoke", "construction"];
+var MASHUP_RESIZE_STYLES = ["none", "liquid", "paper", "cloth", "smoke", "burn", "construction"];
 var SWARM_SPRITES = ["spider", "cat", "bird"];
 var PAPER_MOVE_STYLES = ["flutter", "glide"];
 var PAPER_QUALITIES = ["adaptive", "low", "medium", "high"];
@@ -71,6 +75,13 @@ function buildConfigTable(hyprimate) {
     const enabled = booleanValue(h.enable, false);
     const showExperimental = booleanValue(h.showExperimental, false);
     const windowStyle = enumValue(h.windowStyle, showExperimental ? WINDOW_STYLES : STABLE_WINDOW_STYLES, "swarm");
+    const mashupEnabled = booleanValue(h.mashupEnabled, false);
+    const allowedMashupStyles = showExperimental ? MASHUP_STYLES : STABLE_MASHUP_STYLES;
+    const allowedResizeStyles = showExperimental ? MASHUP_RESIZE_STYLES : STABLE_MASHUP_RESIZE_STYLES;
+    const openStyle = mashupEnabled ? enumValue(h.mashupOpenStyle, allowedMashupStyles, "swarm") : "inherit";
+    const closeStyle = mashupEnabled ? enumValue(h.mashupCloseStyle, allowedMashupStyles, "smoke") : "inherit";
+    const moveStyle = mashupEnabled ? enumValue(h.mashupMoveStyle, allowedMashupStyles, "construction") : "inherit";
+    const resizeStyle = mashupEnabled ? enumValue(h.mashupResizeStyle, allowedResizeStyles, "none") : "inherit";
     const openEnabled = booleanValue(h.openEnabled, true);
     const closeEnabled = booleanValue(h.closeEnabled, true);
     const movementEnabled = booleanValue(h.movementEnabled, false);
@@ -200,6 +211,7 @@ function buildConfigTable(hyprimate) {
             + "style = " + quoteLua(windowStyle) + ", "
             + "during_workspace_switch = " + String(duringWorkspaceSwitch) + ", "
             + "open = { "
+                + "style = " + quoteLua(openStyle) + ", "
                 + "enabled = " + String(openEnabled) + ", "
                 + "options = { "
                     + "swarm = { duration = " + swarmOpenDuration + " }, "
@@ -213,6 +225,7 @@ function buildConfigTable(hyprimate) {
                 + "} "
             + "}, "
             + "close = { "
+                + "style = " + quoteLua(closeStyle) + ", "
                 + "enabled = " + String(closeEnabled) + ", "
                 + "options = { "
                     + "swarm = { duration = " + swarmCloseDuration + " }, "
@@ -224,6 +237,8 @@ function buildConfigTable(hyprimate) {
                     + "burn = { duration = " + burnCloseDuration + ", closing_style = " + quoteLua(burnClosingStyle) + ", debris_direction = " + quoteLua(burnDebrisDirection) + " } "
                 + "} "
             + "}, "
+            + "move = { style = " + quoteLua(moveStyle) + " }, "
+            + "resize = { style = " + quoteLua(resizeStyle) + " }, "
             + "movement = { "
                 + "enabled = " + String(movementEnabled) + ", "
                 + "workspace_movement = " + String(workspaceMovement) + ", "

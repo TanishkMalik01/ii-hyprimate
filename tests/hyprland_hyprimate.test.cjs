@@ -38,6 +38,10 @@ function evaluateLua(hyprimate, pluginMode = 'registered') {
         if captured then
             print('win_enabled=' .. tostring(captured.window.enabled))
             print('win_style=' .. tostring(captured.window.style))
+            print('open_style=' .. tostring(captured.window.open.style))
+            print('close_style=' .. tostring(captured.window.close.style))
+            print('move_style=' .. tostring(captured.window.move and captured.window.move.style))
+            print('resize_style=' .. tostring(captured.window.resize and captured.window.resize.style))
             print('open_enabled=' .. tostring(captured.window.open.enabled))
             print('close_enabled=' .. tostring(captured.window.close.enabled))
             print('move_enabled=' .. tostring(captured.window.movement.enabled))
@@ -228,7 +232,73 @@ test('all window and workspace styles emit valid Lua when experimental styles ar
         for (const workspaceStyle of ['rotation', 'planet_hop', 'cube', 'page', 'lava']) {
             const out = evaluateLua({ enable: true, showExperimental: true, windowStyle, workspaceStyle }, true);
             assert.equal(out.win_style, windowStyle);
+            assert.equal(out.open_style, 'inherit');
+            assert.equal(out.close_style, 'inherit');
+            assert.equal(out.move_style, 'inherit');
+            assert.equal(out.resize_style, 'inherit');
             assert.equal(out.ws_style, workspaceStyle);
         }
     }
+});
+
+test('mashup mode emits independent per-event styles including native none bypass', () => {
+    const out = evaluateLua({
+        enable: true,
+        windowStyle: 'liquid',
+        mashupEnabled: true,
+        mashupOpenStyle: 'swarm',
+        mashupCloseStyle: 'smoke',
+        mashupMoveStyle: 'construction',
+        mashupResizeStyle: 'paper',
+    }, true);
+    assert.equal(out.win_style, 'liquid');
+    assert.equal(out.open_style, 'swarm');
+    assert.equal(out.close_style, 'smoke');
+    assert.equal(out.move_style, 'construction');
+    assert.equal(out.resize_style, 'paper');
+
+    const withNone = evaluateLua({
+        enable: true,
+        mashupEnabled: true,
+        mashupOpenStyle: 'shred',
+        mashupCloseStyle: 'none',
+        mashupMoveStyle: 'construction',
+        mashupResizeStyle: 'none',
+    }, true);
+    assert.equal(withNone.open_style, 'shred');
+    assert.equal(withNone.close_style, 'none');
+    assert.equal(withNone.move_style, 'construction');
+    assert.equal(withNone.resize_style, 'none');
+});
+
+test('mashup sanitizes unsupported resize styles, experimental burn, and injected values', () => {
+    for (const unsupported of ['swarm', 'bubble', 'shred', 'burn', 'bad"); os.exit(1)']) {
+        const out = evaluateLua({
+            enable: true,
+            showExperimental: false,
+            mashupEnabled: true,
+            mashupOpenStyle: 'burn',
+            mashupCloseStyle: 'bad"); os.exit(1)',
+            mashupMoveStyle: 'burn',
+            mashupResizeStyle: unsupported,
+        }, true);
+        assert.equal(out.open_style, 'swarm');
+        assert.equal(out.close_style, 'smoke');
+        assert.equal(out.move_style, 'construction');
+        assert.equal(out.resize_style, 'none');
+    }
+
+    const exp = evaluateLua({
+        enable: true,
+        showExperimental: true,
+        mashupEnabled: true,
+        mashupOpenStyle: 'burn',
+        mashupCloseStyle: 'burn',
+        mashupMoveStyle: 'burn',
+        mashupResizeStyle: 'burn',
+    }, true);
+    assert.equal(exp.open_style, 'burn');
+    assert.equal(exp.close_style, 'burn');
+    assert.equal(exp.move_style, 'burn');
+    assert.equal(exp.resize_style, 'burn');
 });

@@ -14,10 +14,68 @@ ColumnLayout {
 
     readonly property var hyprimate: sectionRoot.extension.config
 
+    function isWindowStyleActive(styleName): bool {
+        const h = sectionRoot.hyprimate;
+        if (!h.enable)
+            return false;
+        if (styleName === "burn" && !(h.showExperimental ?? false))
+            return false;
+        if (!(h.mashupEnabled ?? false)) {
+            const effectiveSingle = (!(h.showExperimental ?? false) && h.windowStyle === "burn")
+                ? "swarm" : h.windowStyle;
+            return effectiveSingle === styleName;
+        }
+        const active = [
+            sectionRoot.effectiveMashupChoice(h.mashupOpenStyle ?? "swarm", "swarm", false),
+            sectionRoot.effectiveMashupChoice(h.mashupCloseStyle ?? "smoke", "smoke", false),
+            sectionRoot.effectiveMashupChoice(h.mashupMoveStyle ?? "construction", "construction", false),
+            sectionRoot.effectiveMashupChoice(h.mashupResizeStyle ?? "none", "none", true)
+        ];
+        return active.indexOf(styleName) !== -1;
+    }
+
+    function mashupStyleOptions(isResize) {
+        const opts = [
+            { label: Translation.tr("Native (None)"), icon: "block", value: "none" },
+            { label: Translation.tr("Liquid"), icon: "water_drop", value: "liquid" },
+            { label: Translation.tr("Cloth"), icon: "curtains", value: "cloth" },
+            { label: Translation.tr("Paper"), icon: "description", value: "paper" }
+        ];
+        if (!isResize) {
+            opts.push(
+                { label: Translation.tr("Shred"), icon: "content_cut", value: "shred" },
+                { label: Translation.tr("Swarm"), icon: "pest_control", value: "swarm" },
+                { label: Translation.tr("Bubble"), icon: "bubble_chart", value: "bubble" }
+            );
+        }
+        opts.push(
+            { label: Translation.tr("Smoke"), icon: "air", value: "smoke" },
+            { label: Translation.tr("Construction"), icon: "construction", value: "construction" }
+        );
+        if (sectionRoot.hyprimate.showExperimental ?? false) {
+            opts.push({ label: Translation.tr("Burn"), icon: "local_fire_department", value: "burn" });
+        }
+        return opts;
+    }
+
+    function effectiveMashupChoice(value, fallback, isResize): string {
+        const exp = sectionRoot.hyprimate.showExperimental ?? false;
+        if (value === "burn" && !exp)
+            return fallback;
+        if (isResize && (value === "swarm" || value === "bubble" || value === "shred"))
+            return "none";
+        return value;
+    }
+
     function resetDefaults(): void {
         const h = sectionRoot.hyprimate;
         h.showExperimental = false;
         h.windowStyle = "swarm";
+        h.mashupEnabled = false;
+        h.mashupOpenStyle = "swarm";
+        h.mashupCloseStyle = "smoke";
+        h.mashupMoveStyle = "construction";
+        h.mashupResizeStyle = "none";
         h.openEnabled = true;
         h.closeEnabled = true;
         h.movementEnabled = false;
@@ -416,9 +474,18 @@ ColumnLayout {
 
     StyleGrid {
         visible: sectionRoot.hyprimate.enable
-        currentValue: (!sectionRoot.hyprimate.showExperimental && sectionRoot.hyprimate.windowStyle === "burn")
-            ? "swarm" : sectionRoot.hyprimate.windowStyle
-        onSelected: value => sectionRoot.hyprimate.windowStyle = value
+        currentValue: (sectionRoot.hyprimate.mashupEnabled ?? false)
+            ? "mashup"
+            : ((!(sectionRoot.hyprimate.showExperimental ?? false) && sectionRoot.hyprimate.windowStyle === "burn")
+                ? "swarm" : sectionRoot.hyprimate.windowStyle)
+        onSelected: value => {
+            if (value === "mashup") {
+                sectionRoot.hyprimate.mashupEnabled = true;
+            } else {
+                sectionRoot.hyprimate.mashupEnabled = false;
+                sectionRoot.hyprimate.windowStyle = value;
+            }
+        }
         options: {
             const base = [
                 { value: "liquid", title: Translation.tr("Liquid"), icon: "water_drop", shape: MaterialShape.Shape.Flower,
@@ -442,7 +509,67 @@ ColumnLayout {
                 base.push({ value: "burn", title: Translation.tr("Burn"), icon: "local_fire_department", shape: MaterialShape.Shape.Pill,
                     summary: Translation.tr("Burns away (WIP)") });
             }
+            base.push({ value: "mashup", title: Translation.tr("Mashup"), icon: "shuffle", shape: MaterialShape.Shape.SoftBurst,
+                summary: Translation.tr("Mix per action") });
             return base;
+        }
+    }
+
+    AppSettingsSection {
+        visible: sectionRoot.hyprimate.enable && (sectionRoot.hyprimate.mashupEnabled ?? false)
+        title: Translation.tr("Mashup mix")
+        symbol: "shuffle"
+
+        AppChoiceRow {
+            title: Translation.tr("Opening animation")
+            symbol: "open_in_new"
+            currentValue: sectionRoot.effectiveMashupChoice(sectionRoot.hyprimate.mashupOpenStyle ?? "swarm", "swarm", false)
+            onSelected: value => sectionRoot.hyprimate.mashupOpenStyle = value
+            options: sectionRoot.mashupStyleOptions(false)
+        }
+        AppChoiceRow {
+            title: Translation.tr("Closing animation")
+            symbol: "close"
+            currentValue: sectionRoot.effectiveMashupChoice(sectionRoot.hyprimate.mashupCloseStyle ?? "smoke", "smoke", false)
+            onSelected: value => sectionRoot.hyprimate.mashupCloseStyle = value
+            options: sectionRoot.mashupStyleOptions(false)
+        }
+        AppChoiceRow {
+            title: Translation.tr("Drag & move animation")
+            symbol: "drag_pan"
+            currentValue: sectionRoot.effectiveMashupChoice(sectionRoot.hyprimate.mashupMoveStyle ?? "construction", "construction", false)
+            onSelected: value => sectionRoot.hyprimate.mashupMoveStyle = value
+            options: sectionRoot.mashupStyleOptions(false)
+        }
+        AppChoiceRow {
+            title: Translation.tr("Resize animation")
+            symbol: "open_in_full"
+            currentValue: sectionRoot.effectiveMashupChoice(sectionRoot.hyprimate.mashupResizeStyle ?? "none", "none", true)
+            onSelected: value => sectionRoot.hyprimate.mashupResizeStyle = value
+            options: sectionRoot.mashupStyleOptions(true)
+        }
+        NoticeBox {
+            visible: sectionRoot.hyprimate.enable && (sectionRoot.hyprimate.mashupEnabled ?? false)
+                && !sectionRoot.hyprimate.movementEnabled
+                && ((sectionRoot.hyprimate.mashupMoveStyle ?? "construction") !== "none"
+                    || (sectionRoot.hyprimate.mashupResizeStyle ?? "none") !== "none")
+            Layout.fillWidth: true
+            materialIcon: "info"
+            text: Translation.tr("Turn on Drag & move physics below to activate your mashup's move or resize animation.")
+        }
+        NoticeBox {
+            visible: sectionRoot.hyprimate.enable && (sectionRoot.hyprimate.mashupEnabled ?? false)
+                && ((!sectionRoot.hyprimate.openEnabled && (sectionRoot.hyprimate.mashupOpenStyle ?? "swarm") !== "none")
+                    || (!sectionRoot.hyprimate.closeEnabled && (sectionRoot.hyprimate.mashupCloseStyle ?? "smoke") !== "none"))
+            Layout.fillWidth: true
+            materialIcon: "info"
+            text: Translation.tr("One of your assigned open/close mashup styles is paused because its toggle under Window phases is off.")
+        }
+        NoticeBox {
+            visible: sectionRoot.hyprimate.enable && (sectionRoot.hyprimate.mashupEnabled ?? false)
+            Layout.fillWidth: true
+            materialIcon: "info"
+            text: Translation.tr("Swarm, Bubble, and Shred do not provide resize effects, so they are omitted from Resize. Tuning controls below appear once for each unique style in your mix. If you just updated Hyprimate, reload Quickshell with Ctrl+Super+R.")
         }
     }
 
@@ -497,7 +624,7 @@ ColumnLayout {
 
     // ── Style-Specific Window Tuning ───────────────────────────────────────
     AppSettingsSection {
-        visible: sectionRoot.hyprimate.enable && sectionRoot.hyprimate.windowStyle === "swarm"
+        visible: sectionRoot.isWindowStyleActive(\"swarm\")
         title: Translation.tr("Swarm options")
         symbol: "pest_control"
 
@@ -515,7 +642,7 @@ ColumnLayout {
     }
 
     WindowsTuner {
-        visible: sectionRoot.hyprimate.enable && sectionRoot.hyprimate.windowStyle === "swarm"
+        visible: sectionRoot.isWindowStyleActive(\"swarm\")
         target: sectionRoot.hyprimate
         fields: [
             { key: "swarmOpenDuration", label: Translation.tr("Open time"), min: 150, max: 3000, unit: " ms",
@@ -544,7 +671,7 @@ ColumnLayout {
     }
 
     WindowsTuner {
-        visible: sectionRoot.hyprimate.enable && sectionRoot.hyprimate.windowStyle === "liquid"
+        visible: sectionRoot.isWindowStyleActive(\"liquid\")
         target: sectionRoot.hyprimate
         fields: [
             { key: "liquidStrength", label: Translation.tr("Strength"), max: 150, factor: 100, divisor: 100, decimals: 2,
@@ -559,7 +686,7 @@ ColumnLayout {
     }
 
     WindowsTuner {
-        visible: sectionRoot.hyprimate.enable && sectionRoot.hyprimate.windowStyle === "cloth"
+        visible: sectionRoot.isWindowStyleActive(\"cloth\")
         target: sectionRoot.hyprimate
         fields: [
             { key: "clothOpenDuration", label: Translation.tr("Open time"), min: 150, max: 3000, unit: " ms",
@@ -580,7 +707,7 @@ ColumnLayout {
     }
 
     AppSettingsSection {
-        visible: sectionRoot.hyprimate.enable && sectionRoot.hyprimate.windowStyle === "paper"
+        visible: sectionRoot.isWindowStyleActive(\"paper\")
         title: Translation.tr("Paper options")
         symbol: "description"
 
@@ -609,7 +736,7 @@ ColumnLayout {
     }
 
     WindowsTuner {
-        visible: sectionRoot.hyprimate.enable && sectionRoot.hyprimate.windowStyle === "paper"
+        visible: sectionRoot.isWindowStyleActive(\"paper\")
         target: sectionRoot.hyprimate
         fields: [
             { key: "paperStiffness", label: Translation.tr("Stiffness"), max: 100, factor: 100, unit: "%",
@@ -624,7 +751,7 @@ ColumnLayout {
     }
 
     AppSettingsSection {
-        visible: sectionRoot.hyprimate.enable && sectionRoot.hyprimate.windowStyle === "bubble"
+        visible: sectionRoot.isWindowStyleActive(\"bubble\")
         title: Translation.tr("Bubble options")
         symbol: "bubble_chart"
 
@@ -642,7 +769,7 @@ ColumnLayout {
     }
 
     WindowsTuner {
-        visible: sectionRoot.hyprimate.enable && sectionRoot.hyprimate.windowStyle === "bubble"
+        visible: sectionRoot.isWindowStyleActive(\"bubble\")
         target: sectionRoot.hyprimate
         fields: [
             { key: "bubbleCount", label: Translation.tr("Foam count"), max: 160,
@@ -659,7 +786,7 @@ ColumnLayout {
     }
 
     AppSettingsSection {
-        visible: sectionRoot.hyprimate.enable && sectionRoot.hyprimate.windowStyle === "smoke"
+        visible: sectionRoot.isWindowStyleActive(\"smoke\")
         title: Translation.tr("Smoke options")
         symbol: "air"
 
@@ -692,7 +819,7 @@ ColumnLayout {
     }
 
     WindowsTuner {
-        visible: sectionRoot.hyprimate.enable && sectionRoot.hyprimate.windowStyle === "smoke"
+        visible: sectionRoot.isWindowStyleActive(\"smoke\")
         target: sectionRoot.hyprimate
         fields: [
             { key: "smokeStrength", label: Translation.tr("Strength"), max: 150, factor: 100, divisor: 100, decimals: 2,
@@ -707,7 +834,7 @@ ColumnLayout {
     }
 
     WindowsTuner {
-        visible: sectionRoot.hyprimate.enable && sectionRoot.hyprimate.windowStyle === "shred"
+        visible: sectionRoot.isWindowStyleActive(\"shred\")
         target: sectionRoot.hyprimate
         fields: [
             { key: "shredOpenDuration", label: Translation.tr("Open duration"), min: 150, max: 3000, step: 50, unit: " ms",
@@ -728,7 +855,7 @@ ColumnLayout {
     }
 
     AppSettingsSection {
-        visible: sectionRoot.hyprimate.enable && sectionRoot.hyprimate.showExperimental && sectionRoot.hyprimate.windowStyle === "burn"
+        visible: sectionRoot.isWindowStyleActive(\"burn\")
         title: Translation.tr("Burn options")
         symbol: "local_fire_department"
 
@@ -757,7 +884,7 @@ ColumnLayout {
     }
 
     WindowsTuner {
-        visible: sectionRoot.hyprimate.enable && sectionRoot.hyprimate.showExperimental && sectionRoot.hyprimate.windowStyle === "burn"
+        visible: sectionRoot.isWindowStyleActive(\"burn\")
         target: sectionRoot.hyprimate
         fields: [
             { key: "burnOpenDuration", label: Translation.tr("Open time"), min: 150, max: 3000, unit: " ms",
@@ -778,7 +905,7 @@ ColumnLayout {
     }
 
     AppSettingsSection {
-        visible: sectionRoot.hyprimate.enable && sectionRoot.hyprimate.windowStyle === "construction"
+        visible: sectionRoot.isWindowStyleActive(\"construction\")
         title: Translation.tr("Construction options")
         symbol: "construction"
 
@@ -797,7 +924,7 @@ ColumnLayout {
     }
 
     WindowsTuner {
-        visible: sectionRoot.hyprimate.enable && sectionRoot.hyprimate.windowStyle === "construction"
+        visible: sectionRoot.isWindowStyleActive(\"construction\")
         target: sectionRoot.hyprimate
         fields: [
             { key: "constructionWorkerSize", label: Translation.tr("Worker size"), max: 20, factor: 10, divisor: 10, decimals: 1,

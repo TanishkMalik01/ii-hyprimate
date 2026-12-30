@@ -4,6 +4,11 @@ JsonAdapter {
     property bool enable: false
     property bool showExperimental: false
     property string windowStyle: "swarm"
+    property bool mashupEnabled: false
+    property string mashupOpenStyle: "swarm"
+    property string mashupCloseStyle: "smoke"
+    property string mashupMoveStyle: "construction"
+    property string mashupResizeStyle: "none"
     property bool openEnabled: true
     property bool closeEnabled: true
     property bool movementEnabled: false

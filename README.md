@@ -51,10 +51,11 @@
 - `0006-add-shred-window-effect.patch` — adds the **Shred** (`bundled:wasm-shred`) window style that slices closing windows into curling vertical paper strips and reassembles them into a single sheet on open.
 - `0007-shred-move-and-drag-physics.patch` — adds spring-damper **Move/Drag** physics to **Shred** so dragged and moved windows separate into floating, grab-anchored paper strips that flutter and fuse back into a flat sheet at rest.
 - `0008-add-page-turn-workspace-effect.patch` — adds the **Page** (`bundled:page`) book page-turn workspace transition inspired by Funtouch OS, with `curl` (cylindrical peel with paper backing and shadows) and `flip` (center-spine open-book flip) variants.
+- `0009-per-event-window-style-mashup.patch` — adds `window.{open,close,move,resize}.style` (`inherit`, `none`, or any built-in style) so users can mix different animations per window event while preserving Swarm sprites, natural move settling, and native Hyprland bypass.
 
 ## Styles
 
-- **Window animations (8 stable, 1 experimental):** Liquid, Cloth, Paper, Shred, Swarm (`Spider`, `Cat`, `Bird`), Bubble, Smoke, Construction, and Burn *(Experimental / WIP)*.
+- **Window animations (8 stable, 1 experimental + Mashup):** Liquid, Cloth, Paper, Shred, Swarm (`Spider`, `Cat`, `Bird`), Bubble, Smoke, Construction, Burn *(Experimental / WIP)*, and **Mashup** (pick a separate animation or **Native (None)** for Open, Close, Drag & Move, and Resize).
 - **Workspace transitions (3 stable, 2 experimental):** Rotation, Cube, Page Turn, and Planet Hop / Lava *(Experimental / WIP)*.
 
 Work-in-progress styles stay hidden until **Show experimental styles** is toggled on.
